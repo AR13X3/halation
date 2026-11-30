@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 AR13X3 — Halation (https://github.com/AR13X3/halation)
+// Every setting of a flower design: the inspector, the store, starter designs
+// and share links are all built from this list. Same format as the
+// backgrounds' schema (js/schema.js), so the shared controls render it.
+//
+// key    'section.name' → path in the design
+// type   range | int | select | chips | toggle | color | seed
+// show   (state) => boolean — visibility in the panel
+// group  subheading the control sits under in its section
+// alias  a second control for a key that already has one (skipped by
+//        defaults and sanitize): lotus blooms and buds use shorter sliders
+
+export const SPECIES = [
+  { value: 'lily', label: 'Lily', icon: 'lily' },
+  { value: 'lotus', label: 'Lotus', icon: 'lotus' },
+];
+
+export const LILY_VARIETIES = [
+  { value: 'oriental', label: 'Oriental', icon: 'oriental' },
+  { value: 'trumpet', label: 'Trumpet', icon: 'trumpet' },
+  { value: 'tiger', label: 'Tiger', icon: 'tiger' },
+  { value: 'asiatic', label: 'Asiatic', icon: 'asiatic' },
+];
+
+export const LOTUS_FORMS = [
+  { value: 'bowl', label: 'Bowl', icon: 'bowl' },
+  { value: 'cup', label: 'Cup', icon: 'cup' },
+  { value: 'open', label: 'Open', icon: 'openForm' },
+];
+
+export const MATERIALS = [
+  { value: 'natural', label: 'Natural', icon: 'natural' },
+  { value: 'pearl', label: 'Pearl', icon: 'pearl' },
+  { value: 'veil', label: 'Veil', icon: 'veil' },
+];
+
+export const SECTIONS = [
+  { id: 'flower', title: 'Flower' },
+  { id: 'style', title: 'Style' },
+  { id: 'scene', title: 'Scene' },
+  { id: 'motion', title: 'Motion' },
+];
+
+// Sections a design is made of (all of them travel in links).
+export const DESIGN_SECTIONS = ['flower', 'style', 'scene', 'motion', 'view', 'note'];
+
+// Message limits (characters, counted as the reader sees them).
+export const NOTE_LIMITS = { to: 40, message: 300, from: 40 };
+
+export const MAX_LOTUS_BLOOMS = 3;
+export const MAX_LOTUS_BUDS = 2;
+
+const lily = (s) => s.flower.species === 'lily';
+const lotus = (s) => s.flower.species === 'lotus';
+const pearl = (s) => s.style.material === 'pearl';
+// Lily leaves grow on the stem below the blooms; lotus leaves rise on their own.
+const hasLeafRoom = (s) => lotus(s) || s.flower.stem > 0;
+
+export const PARAMS = [
+  // ── Flower ────────────────────────────────────────────────────────────────
+  { key: 'flower.species', label: 'Flower', type: 'chips', options: SPECIES, def: 'lily', tags: 'species kind type lily lotus' },
+  { key: 'flower.lily', label: 'Variety', type: 'chips', options: LILY_VARIETIES, def: 'oriental', show: lily, hint: 'Each variety brings its own shape and natural colors', tags: 'variety kind stargazer regale turk' },
+  { key: 'flower.lotus', label: 'Form', type: 'chips', options: LOTUS_FORMS, def: 'bowl', show: lotus, hint: 'How the petals gather: a deep bowl, a half-open cup or an open star', tags: 'form shape' },
+
+  { key: 'flower.blooms', label: 'Blooms', type: 'int', min: 1, max: 5, step: 1, def: 3, group: 'Blooms', show: lily, hint: 'Open flowers on the stem', tags: 'count flowers heads number' },
+  { key: 'flower.blooms', alias: true, label: 'Blooms', type: 'int', min: 1, max: MAX_LOTUS_BLOOMS, step: 1, def: 1, group: 'Blooms', show: lotus, hint: 'Open flowers, each on its own stem', tags: 'count flowers heads number' },
+  { key: 'flower.buds', label: 'Buds', type: 'int', min: 0, max: 3, step: 1, def: 2, group: 'Blooms', show: lily, hint: 'Closed buds waiting to open', tags: 'count closed' },
+  { key: 'flower.buds', alias: true, label: 'Buds', type: 'int', min: 0, max: MAX_LOTUS_BUDS, step: 1, def: 1, group: 'Blooms', show: lotus, hint: 'Closed buds, each on its own stem', tags: 'count closed' },
+  { key: 'flower.open', label: 'Open', type: 'range', min: 0, max: 1, step: 0.01, def: 0.96, group: 'Blooms', hint: 'How far the blooms have opened', tags: 'bloom closed bud unfold' },
+
+  { key: 'flower.curl', label: 'Curl', type: 'range', min: 0, max: 1, step: 0.01, def: 0.46, group: 'Petals', hint: 'How far the petal tips roll back', tags: 'recurve roll back reflex' },
+  { key: 'flower.ruffle', label: 'Ruffle', type: 'range', min: 0, max: 1, step: 0.01, def: 0.5, group: 'Petals', hint: 'Wavy petal edges', tags: 'wave wavy frill edge' },
+  { key: 'flower.width', label: 'Width', type: 'range', min: 0.6, max: 1.4, step: 0.01, def: 1.04, group: 'Petals', hint: 'Petal width', tags: 'wide narrow broad petal size' },
+  { key: 'flower.length', label: 'Length', type: 'range', min: 0.7, max: 1.3, step: 0.01, def: 1, group: 'Petals', hint: 'Petal length', tags: 'long short petal size' },
+
+  { key: 'flower.stem', label: 'Stem', type: 'range', min: 0, max: 1, step: 0.01, def: 0.6, group: 'Plant', hint: 'How much stem shows. At 0 you see the blooms alone', tags: 'stalk height tall' },
+  { key: 'flower.leaves', label: 'Leaves', type: 'range', min: 0, max: 1, step: 0.01, def: 0.55, group: 'Plant', show: hasLeafRoom, hint: 'How many leaves the stem carries below the blooms', tags: 'foliage green pad' },
+  { key: 'flower.stamens', label: 'Stamens', type: 'toggle', def: true, group: 'Plant', hint: 'The pollen-tipped threads at the heart of each bloom', tags: 'anthers pollen pistil center' },
+  { key: 'flower.seed', label: 'Variation', type: 'seed', min: 0, max: 9999, step: 1, def: 2417, group: 'Plant', hint: 'Small natural differences between petals, blooms and leaves', tags: 'seed random natural' },
+
+  // ── Style ─────────────────────────────────────────────────────────────────
+  { key: 'style.material', label: 'Material', type: 'chips', options: MATERIALS, def: 'pearl', hint: 'Natural petals, pearly nacre, or a see-through veil', tags: 'finish look pearl veil natural iridescent transparent' },
+
+  { key: 'style.petal', label: 'Petal', type: 'color', def: '#f6f2f1', group: 'Colors', hint: 'The main color of the petals', tags: 'color body' },
+  { key: 'style.throat', label: 'Center', type: 'color', def: '#f6d3bd', group: 'Colors', hint: 'The color deep in the throat, where the petals start', tags: 'throat base heart inner' },
+  { key: 'style.edge', label: 'Edges and veins', type: 'color', def: '#f7eef6', group: 'Colors', hint: 'Petal margins, tips and veins', tags: 'margin tip vein outline' },
+  { key: 'style.spotColor', label: 'Spots', type: 'color', def: '#a8324f', group: 'Colors', show: (s) => s.style.spots > 0, hint: 'The freckles inside the petals', tags: 'freckles dots' },
+  { key: 'style.anther', label: 'Pollen', type: 'color', def: '#cc5a2c', group: 'Colors', show: (s) => s.flower.stamens, hint: 'The anthers at the tips of the stamens', tags: 'anther stamen pollen' },
+  { key: 'style.stemColor', label: 'Stem', type: 'color', def: '#86a274', group: 'Colors', hint: 'Stems and bud stalks', tags: 'stalk' },
+  { key: 'style.leafColor', label: 'Leaves', type: 'color', def: '#76955f', group: 'Colors', show: (s) => s.flower.leaves > 0 && hasLeafRoom(s), hint: 'Leaf color', tags: 'foliage green pad' },
+
+  { key: 'style.spots', label: 'Spots', type: 'range', min: 0, max: 1, step: 0.01, def: 0, group: 'Petals', hint: 'Freckles near the center of each petal', tags: 'freckles dots speckles' },
+  { key: 'style.veins', label: 'Veins', type: 'range', min: 0, max: 1, step: 0.01, def: 0.24, group: 'Petals', hint: 'How clearly the veins show', tags: 'lines grain' },
+  { key: 'style.edgeTint', label: 'Edge tint', type: 'range', min: 0, max: 1, step: 0.01, def: 0.3, group: 'Petals', hint: 'How far the edge color reaches in from the margins', tags: 'margin tip blush outline' },
+  { key: 'style.translucency', label: 'Translucency', type: 'range', min: 0, max: 1, step: 0.01, def: 0.32, group: 'Petals', hint: 'How much light glows through the petals', tags: 'transparent see-through backlight glow thin' },
+  { key: 'style.gloss', label: 'Gloss', type: 'range', min: 0, max: 1, step: 0.01, def: 0.6, group: 'Petals', hint: 'From velvety matte to a soft satin sheen', tags: 'shine sheen satin specular matte' },
+  { key: 'style.iridescence', label: 'Iridescence', type: 'range', min: 0, max: 1, step: 0.01, def: 0.7, group: 'Pearl', show: pearl, hint: 'Rainbow sheen running along the petal grain', tags: 'rainbow holographic opal nacre shimmer' },
+  { key: 'style.sparkle', label: 'Sparkle', type: 'range', min: 0, max: 1, step: 0.01, def: 0.45, group: 'Pearl', show: pearl, hint: 'Tiny glinting gems on the petals', tags: 'glitter gems dew diamonds twinkle' },
+
+  // ── Scene ─────────────────────────────────────────────────────────────────
+  { key: 'scene.bgTop', label: 'Top', type: 'color', def: '#efe9ee', group: 'Backdrop', hint: 'Backdrop color at the top', tags: 'background wall gradient' },
+  { key: 'scene.bgBottom', label: 'Bottom', type: 'color', def: '#dacfd8', group: 'Backdrop', hint: 'Backdrop color at the bottom', tags: 'background wall gradient' },
+  { key: 'scene.shadow', label: 'Shadow', type: 'range', min: 0, max: 1, step: 0.01, def: 0.5, group: 'Backdrop', hint: 'The shadow the flower casts on the wall behind it', tags: 'wall cast dark' },
+  { key: 'scene.softness', label: 'Softness', type: 'range', min: 0, max: 1, step: 0.01, def: 0.6, group: 'Backdrop', show: (s) => s.scene.shadow > 0, hint: 'From a crisp shadow to a soft, diffused one', tags: 'blur shadow diffuse' },
+  { key: 'scene.lightAngle', label: 'Direction', type: 'range', min: -180, max: 180, step: 1, def: 135, unit: '°', group: 'Light', hint: 'Where the light comes from, around the screen. 135° is the upper left', tags: 'angle sun key light rotate' },
+  { key: 'scene.lightHeight', label: 'Height', type: 'range', min: 10, max: 80, step: 1, def: 40, unit: '°', group: 'Light', hint: 'Low light rakes across the petals; high light shines from the front', tags: 'elevation angle' },
+  { key: 'scene.exposure', label: 'Exposure', type: 'range', min: -1, max: 1, step: 0.01, def: 0.08, group: 'Light', hint: 'Overall brightness of the flower', tags: 'brightness ev bright dark' },
+  { key: 'scene.vignette', label: 'Vignette', type: 'range', min: 0, max: 1, step: 0.01, def: 0.12, group: 'Light', hint: 'Gently darkens the corners', tags: 'corners darken edges' },
+
+  // ── Motion ────────────────────────────────────────────────────────────────
+  { key: 'motion.sway', label: 'Sway', type: 'range', min: 0, max: 1, step: 0.01, def: 0.35, hint: 'The whole stem bends softly, as if in a breeze', tags: 'breeze wind bend move' },
+  { key: 'motion.flutter', label: 'Flutter', type: 'range', min: 0, max: 1, step: 0.01, def: 0.25, hint: 'Petals and leaves tremble at their tips', tags: 'tremble ripple petals' },
+  { key: 'motion.wind', label: 'Breeze speed', type: 'range', min: 0, max: 1, step: 0.01, def: 0.3, show: (s) => s.motion.sway > 0 || s.motion.flutter > 0, hint: 'How quickly the air moves', tags: 'wind speed tempo fast slow gust' },
+  { key: 'motion.spin', label: 'Turn', type: 'range', min: -1, max: 1, step: 0.01, def: 0, hint: 'Slowly turns the flower on its stem. Left of center turns the other way', tags: 'spin rotate turntable revolve' },
+  { key: 'motion.reveal', label: 'Bloom on open', type: 'toggle', def: true, hint: 'When someone opens your link, the flower unfolds from a bud', tags: 'reveal intro unfold open animation gift' },
+
+  // ── View (set by turning the flower on the canvas) ────────────────────────
+  { key: 'view.qx', type: 'range', min: -1, max: 1, def: 0, ui: false },
+  { key: 'view.qy', type: 'range', min: -1, max: 1, def: 0, ui: false },
+  { key: 'view.qz', type: 'range', min: -1, max: 1, def: 0, ui: false },
+  { key: 'view.qw', type: 'range', min: -1, max: 1, def: 1, ui: false },
+  { key: 'view.zoom', type: 'range', min: 0.5, max: 3, def: 1, ui: false },
+  { key: 'view.panX', type: 'range', min: -1, max: 1, def: 0, ui: false },
+  { key: 'view.panY', type: 'range', min: -1, max: 1, def: 0, ui: false },
+
+  // ── Note (edited in the Send panel) ───────────────────────────────────────
+  { key: 'note.to', type: 'text', max: NOTE_LIMITS.to, def: '', ui: false },
+  { key: 'note.message', type: 'text', max: NOTE_LIMITS.message, def: '', ui: false, multiline: true },
+  { key: 'note.from', type: 'text', max: NOTE_LIMITS.from, def: '', ui: false },
+];
+
+// One entry per key (aliases excluded): what defaults and sanitize walk.
+const KEYED = PARAMS.filter((p) => !p.alias);
+export const PARAM_MAP = Object.fromEntries(KEYED.map((p) => [p.key, p]));
+
+export function getPath(obj, path) {
+  const [a, b] = path.split('.');
+  return obj?.[a]?.[b];
+}
+
+export function setPath(obj, path, value) {
+  const [a, b] = path.split('.');
+  (obj[a] ??= {})[b] = value;
+}
+
+/** A fresh design with every setting at its default. */
+export function defaultState() {
+  const s = {};
+  for (const p of KEYED) setPath(s, p.key, structuredClone(p.def));
+  return s;
+}
+
+function deepFreeze(o) {
+  for (const v of Object.values(o)) if (v && typeof v === 'object') deepFreeze(v);
+  return Object.freeze(o);
+}
+
+/** The defaults share links are diffed against (frozen: never edit it). */
+export const DEFAULTS = deepFreeze(defaultState());
+
+// ── sanitize ────────────────────────────────────────────────────────────────
+// Links and saved designs are untrusted: every value is checked against the
+// schema, and anything unknown or malformed falls back to its default.
+
+const HEX = /^#[0-9a-f]{6}$/i;
+// C0/C1 controls (tabs and newlines aside) and the bidi overrides and
+// isolates that could make a message read differently from what was typed.
+const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+
+/**
+ * Cleans one line of the note (or the message, when `multiline`). Lengths
+ * count UTF-16 units, like the fields' maxlength, without splitting an emoji.
+ * Nothing is trimmed: this runs on every keystroke.
+ */
+export function cleanText(v, max, multiline = false) {
+  if (typeof v !== 'string') return '';
+  let s = v.replace(/\r\n?|[\u2028\u2029]/g, '\n').replace(CONTROL, '');
+  s = multiline ? s.replace(/\n{3,}/g, '\n\n') : s.replace(/\n+/g, ' ');
+  if (s.length <= max) return s;
+  const c = s.charCodeAt(max - 1);
+  return s.slice(0, c >= 0xd800 && c <= 0xdbff ? max - 1 : max);
+}
+
+export function sanitizeNote(note) {
+  const n = note && typeof note === 'object' ? note : {};
+  return {
+    to: cleanText(n.to, NOTE_LIMITS.to),
+    message: cleanText(n.message, NOTE_LIMITS.message, true),
+    from: cleanText(n.from, NOTE_LIMITS.from),
+  };
+}
+
+function cleanValue(p, v) {
+  switch (p.type) {
+    case 'range':
+    case 'int':
+    case 'seed': {
+      let n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+      if (!Number.isFinite(n)) return p.def;
+      n = Math.min(p.max, Math.max(p.min, n));
+      return p.type === 'range' ? n : Math.round(n);
+    }
+    case 'chips':
+    case 'select':
+      return p.options.some((o) => o.value === v) ? v : p.def;
+    case 'toggle':
+      return typeof v === 'boolean' ? v : v === 1 || v === 'true' ? true : v === 0 || v === 'false' ? false : p.def;
+    case 'color':
+      return typeof v === 'string' && HEX.test(v.trim()) ? v.trim().toLowerCase() : p.def;
+    case 'text':
+      return cleanText(v, p.max, p.multiline);
+    default:
+      return p.def;
+  }
+}
+
+/**
+ * Returns a complete, valid design from any input (a partial design, an old
+ * save, a decoded link). Never throws; never returns references into `raw`.
+ */
+export function sanitize(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  for (const p of KEYED) {
+    const sec = src[p.key.split('.')[0]];
+    const v = sec && typeof sec === 'object' ? getPath(src, p.key) : undefined;
+    setPath(out, p.key, v === undefined ? structuredClone(p.def) : cleanValue(p, v));
+  }
+  if (out.flower.species === 'lotus') {
+    out.flower.blooms = Math.min(out.flower.blooms, MAX_LOTUS_BLOOMS);
+    out.flower.buds = Math.min(out.flower.buds, MAX_LOTUS_BUDS);
+  }
+  // The view is a rotation: keep it a unit quaternion.
+  const v = out.view;
+  const len = Math.hypot(v.qx, v.qy, v.qz, v.qw);
+  if (!(len > 1e-6)) Object.assign(v, { qx: 0, qy: 0, qz: 0, qw: 1 });
+  else {
+    const k = (v.qw < 0 ? -1 : 1) / len;   // q and -q are the same turn
+    v.qx *= k; v.qy *= k; v.qz *= k; v.qw *= k;
+  }
+  return out;
+}
+
+/** The view's rotation as an [x, y, z, w] quaternion. */
+export const viewQuat = (view) => [view.qx, view.qy, view.qz, view.qw];

@@ -17,6 +17,11 @@ const queue = [];
 const recent = new Map();
 
 if (enabled) {
+  // Page views report the page's own title, read before the app runs: a
+  // received flower retitles the tab with the recipient's name, and that
+  // must never leave the browser.
+  const pageTitle = document.title;
+  window.goatcounter = { ...window.goatcounter, title: () => pageTitle };
   const script = document.createElement('script');
   script.async = true;
   script.src = 'https://gc.zgo.at/count.js';

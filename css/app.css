@@ -223,6 +223,40 @@ a.btn { text-decoration: none; }
 .brand img { display: block; }
 .brand-name { font: 600 14px var(--display); letter-spacing: -.01em; }
 .bar-sep { width: 1px; height: 18px; margin: 0 5px; background: var(--hair); flex: none; }
+/* Mode switch between the two parts of Halation: Backgrounds and Flowers
+   (beta). The current one is lit; the other is a plain link. */
+.mode-switch { display: flex; align-items: center; gap: 2px; flex: none; padding: 3px; border-radius: 14px; background: var(--well); }
+.mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border-radius: 11px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .12s, color .12s;
+}
+.mode svg { width: 15px; height: 15px; }
+a.mode:hover { background: var(--wash); color: var(--text); }
+.mode[aria-current="page"] { background: var(--wash-3); color: var(--text); font-weight: 600; }
+.beta {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .13);
+  color: var(--text-2);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.menu .beta { margin-left: auto; }
+/* Below 1000px the switch leaves the bar, and Flowers moves into Help. */
+.menu .mode-item { display: none; }
 .look-title {
   display: flex;
   align-items: center;
@@ -1213,10 +1247,24 @@ kbd {
 @media (max-width: 1100px) {
   :root { --insp-w: 296px; }
   .brand-name { display: none; }
+  a.mode .mode-label { display: none; }
+  a.mode { padding: 0 8px; }
   .transport { width: 164px; }
+}
+/* Backgrounds' right bar is wide: the mode switch drops to icons and the
+   look's name gives way (ellipsis) before the two bars could meet. */
+@media (max-width: 1180px) {
+  body:not(.flowers) .mode .mode-label { display: none; }
+  body:not(.flowers) .mode { padding: 0 8px; }
+  body:not(.flowers) .bar-start { max-width: calc(100% - 2 * var(--m) - 574px); }
+}
+@media (max-width: 1000px) {
+  body:not(.flowers) .mode-switch { display: none; }
+  .menu .mode-item { display: flex; }
 }
 @media (max-width: 900px) {
   :root { --insp-w: 284px; }
+  body:not(.flowers) .bar-start { max-width: calc(100% - 2 * var(--m) - 336px); }
   #btn-surprise span, #btn-share span, #btn-repo span, #btn-support span { display: none; }
   #btn-surprise, #btn-share, #btn-repo, #btn-support { width: 34px; padding: 0; }
   .split #btn-surprise { width: 32px; padding: 0 0 0 2px; }
@@ -1229,7 +1277,7 @@ kbd {
   :root { --m: 10px; --bar-h: 46px; --free-w: 100%; }
   /* Room left for the top-right bar: Surprise me split (30 + 22), Help (34),
      Export (~90), gaps and padding. Keep in sync when that bar changes. */
-  .bar-start { max-width: calc(100% - 2 * var(--m) - 196px); }
+  .bar-start, body:not(.flowers) .bar-start { max-width: calc(100% - 2 * var(--m) - 196px); }
   .split #btn-surprise { width: 30px; }
   .split-more { width: 22px; }
   #btn-redo { display: none; }

@@ -16,6 +16,13 @@ Notable changes to Halation. The format follows [Keep a Changelog](https://keepa
 
 ### Added
 
+- **Flowers (beta)**: a new mode for designing a 3D flower and sending it to someone. Open it from **Flowers** in the top bar (in the **Help** menu on phones).
+  - Lilies in four kinds (oriental, trumpet, tiger and asiatic) and the lotus in three forms (bowl, cup and open), with blooms, buds, stem, leaves and stamens, and petals you can curl, ruffle, widen and lengthen.
+  - Three materials: **Natural**, **Pearl** (white nacre with holographic bands along the grain and tiny jewel beads) and **Veil** (see-through petals with fine veins and colored edges).
+  - Drag to turn the flower any way you like (two fingers also twist it on a phone), zoom in, and let it sway in a light breeze. The light, backdrop colors, shadow and vignette are yours to set.
+  - **Send**: add a short note (to, message and from) and copy or share a link. It opens full screen, the flower blooms, and the note appears. The note travels inside the link and isn't stored anywhere.
+  - **Download** the flower as a PNG sized for phones, squares or desktops, with or without the note.
+  - Eight starter designs.
 - **Full-screen links**: in **Share**, choose **Full screen** to copy a link that shows only the moving look, filling the screen, for live wallpaper apps such as Lively or a kiosk page. An option lets the mouse pan and move objects.
 - **Surprise me options**: the arrow next to **Surprise me** locks the parts you like, so new looks keep them (a dot on the arrow shows locks are on). **Auto** shows a new look every couple of seconds, and a full-screen link can make a new look by itself every day or every time it opens.
 - The tutorial covers Surprise me's options and sharing.

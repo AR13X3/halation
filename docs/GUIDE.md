@@ -18,11 +18,12 @@ Everything you need to go from a blank canvas to a finished background. If you j
 12. [Motion and seamless loops](#motion-and-seamless-loops)
 13. [Exporting](#exporting)
 14. [Saving and sharing looks](#saving-and-sharing-looks)
-15. [Performance modes](#performance-modes)
-16. [Recipes](#recipes)
-17. [Keyboard and mouse](#keyboard-and-mouse)
-18. [Troubleshooting](#troubleshooting)
-19. [Privacy](#privacy)
+15. [Flowers (beta)](#flowers-beta)
+16. [Performance modes](#performance-modes)
+17. [Recipes](#recipes)
+18. [Keyboard and mouse](#keyboard-and-mouse)
+19. [Troubleshooting](#troubleshooting)
+20. [Privacy](#privacy)
 
 ---
 
@@ -237,6 +238,29 @@ Exports always render at full quality, independent of the performance mode. Very
 - Your last session is restored automatically when you come back.
 - **Undo/redo** with `Ctrl/⌘ Z` and `Ctrl/⌘ Shift Z`.
 
+## Flowers (beta)
+
+**Flowers** is a separate mode for designing a 3D flower and sending it to someone. Open it from **Flowers** in the top bar (on phones, from the **Help** menu), or go straight to [ar13x3.github.io/halation/flowers.html](https://ar13x3.github.io/halation/flowers.html). **Backgrounds** in its top bar brings you back.
+
+Start from one of the starter designs in the dock, then make it yours in the four tabs:
+
+| Tab | What it does |
+| --- | --- |
+| **Flower** | Lily (**Oriental**, **Trumpet**, **Tiger** or **Asiatic**) or lotus (**Bowl**, **Cup** or **Open**); how many **Blooms** and **Buds**, how **Open** they are; petal **Curl**, **Ruffle**, **Width** and **Length**; how much **Stem** and how many **Leaves** show; **Stamens**; and **Variation** for a different natural arrangement. Picking a variety resets the petal shape to suit it. |
+| **Style** | The **Material**: **Natural**, **Pearl** (white nacre with holographic bands and tiny jewel beads) or **Veil** (see-through petals with fine veins and colored edges), with colors for the petal, center, edges and veins, spots, pollen, stem and leaves, and sliders for spots, veins, edge tint, translucency, gloss, iridescence and sparkle. |
+| **Scene** | The backdrop (two colors and a library of soft walls), the **Shadow** the flower casts on it and its **Softness**, the light's **Direction** and **Height**, **Exposure** and **Vignette**. |
+| **Motion** | **Sway**, **Flutter** and **Breeze speed** for a gentle breeze, **Turn** to rotate the flower slowly, and **Bloom on open**, which plays the bloom when someone opens your link. |
+
+**Turning the flower.** Drag to turn it on any axis, scroll or pinch to zoom, and right-drag (or drag with two fingers) to move it. On a phone, twisting two fingers rolls it. Arrow keys turn it a little, `+` and `-` zoom, and double-click or `0` brings it back to the front. The light and backdrop stay put, so it always looks lit from the same side.
+
+**Sending it.** Press **Send**, and add a note if you like: who it's for, a message and who it's from. **Preview** shows it as they will see it. **Copy link** (or **Share…** on phones) gives you a link to paste into any message. When it's opened, the flower appears full screen, blooms, and your note fades in, with **Replay** and **Make your own** below it. The whole design and your note travel inside the link itself, after the `#`, which browsers don't send to any server, so nothing is stored anywhere.
+
+**Downloading it.** **Download** saves a PNG sized for a **Phone**, a **Square** post or a **Desktop**. Turn on **Add the message to the image** to place your note on it as a card.
+
+Your current flower is kept in your browser and comes back the next time you open Flowers. Undo and redo work as in the main app, `H` hides the interface and `F` goes full screen.
+
+Flowers is a beta: it doesn't share settings with the background tools yet, and it needs WebGL 2 like the rest of Halation.
+
 ## Performance modes
 
 The selector under the timeline in the dock trades preview smoothness for detail **while things move**:
@@ -326,7 +350,8 @@ The official site ([ar13x3.github.io/halation](https://ar13x3.github.io/halation
 - Surprise me (and opening its options or Auto), copying a share or wallpaper link and opening one
 - starting the tutorial, finishing it, or the step where you left it
 - opening the Buy me a coffee link
+- in Flowers: picking a starter design, downloading (and at which size), previewing, copying or sharing a flower link, opening one, replaying it and pressing Make your own
 
-Your settings, colors and images are never included. Nothing is counted when your browser sends **Do Not Track** or **Global Privacy Control**, and copies of Halation running anywhere else (your own computer or a fork) don't count anything.
+Your settings, colors and images are never included, and neither is anything from a flower's note: names and messages stay inside the link. Nothing is counted when your browser sends **Do Not Track** or **Global Privacy Control**, and copies of Halation running anywhere else (your own computer or a fork) don't count anything.
 
 The Halation account on Pinterest has its own [privacy policy](https://ar13x3.github.io/halation/privacy.html).
