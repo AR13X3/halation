@@ -2,6 +2,13 @@
 
 Notable changes to Halation. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Flowers: Veil** petals read as pale, glowing tissue: the body is lighter and more see-through, so overlapping petals show through each other, and the veins come in three orders (main veins, their forks and a fine net between them). Margins are a thin, crisp line in the edge color with a short flush inside it, and lotus leaves are translucent with a net of curved veins.
+- **Flowers: Natural** petals have crisp margin colors that run out a little along the veins instead of a soft blur, a throat color that spreads along the veins, raised spots with irregular outlines, veins in a deeper shade of the petal color, and shade between petals that keeps the petal's color instead of turning grey.
+
 ## [1.3.0] - 2026-12-01
 
 ### Changed
