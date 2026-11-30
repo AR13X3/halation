@@ -10,7 +10,8 @@ import { encodeDesign, decodeDesign, parseHash, buildLink, createSendPanel, crea
 import { EXPORT_SIZES, exportPng, downloadBlob, createExportMenu } from './export.js';
 import { FlowerStore } from './store.js';
 import { DEFAULTS, viewQuat } from './schema.js';
-import { STARTERS, applyVariety, applyMaterial, varietyShape, materialStyle, describe, backdropLuminance } from './presets.js';
+import { STARTERS, applyVariety, applyMaterial, varietyShape, materialStyle, describe } from './presets.js';
+import { backdropColorAt, backdropLuminance, toHex } from './backdrop.js';
 import { createViewControl } from './view.js';
 import { buildFlowerPanel, buildStarterDock, FLOWER_ICONS } from './panel.js';
 import { fromQuat, multiply, axisRotation, quatMultiply, quatAxisAngle, quatNormalize, clamp, smoothstep } from './math.js';
@@ -192,6 +193,7 @@ function layout() {
   if (cw * ch * dpr * dpr > budget) dpr = Math.sqrt(budget / (cw * ch));
   lay.dpr = Math.max(0.5, dpr);
   resizeBuffer();
+  adaptGlass();
   requestRender();
 }
 
@@ -208,10 +210,29 @@ function resizeBuffer() {
 new ResizeObserver(() => layout()).observe(stage);
 phoneQuery.addEventListener('change', () => layout());
 
+// Where the backdrop's shapes sit on the canvas (they follow the flower), for
+// the color helpers in backdrop.js.
+function backdropGeometry() {
+  const v = store.state.view, z = v.zoom * lay.zoom;
+  const R = (z * Math.min(lay.w, lay.h)) / 2;
+  return { center: [0.5 + (v.panX * R) / lay.w, 0.5 - (v.panY * R) / lay.h], opts: { aspect: lay.w / lay.h, radius: z / 2 } };
+}
+
 // The panels darken over pale backdrops so their text keeps its contrast.
 function adaptGlass() {
-  const lum = backdropLuminance(store.state.scene);
+  const { center, opts } = backdropGeometry();
+  const lum = backdropLuminance(store.state.scene, center, opts);
   app.style.setProperty('--glass-a', clamp(0.34 + 0.42 * lum, 0.38, 0.74).toFixed(3));
+}
+
+/** The backdrop's color behind the message card, low in the middle of the window. */
+function cardBackdrop() {
+  const { center, opts } = backdropGeometry();
+  const W = stage.clientWidth, H = stage.clientHeight;
+  const left = parseFloat(canvas.style.left) || 0, top = parseFloat(canvas.style.top) || 0;
+  const at = (x, y) => backdropColorAt(store.state.scene, (x * W - left) / lay.w, (y * H - top) / lay.h, center, opts);
+  const pts = [at(0.5, 0.8), at(0.3, 0.88), at(0.7, 0.88)];
+  return toHex([0, 1, 2].map((i) => (pts[0][i] + pts[1][i] + pts[2][i]) / 3));
 }
 
 // ── geometry ────────────────────────────────────────────────────────────────
@@ -247,6 +268,7 @@ function markFlowerChanged() {
 
 // ── rendering ───────────────────────────────────────────────────────────────
 let time = 0;            // seconds of motion shown so far
+let drift = 0;           // the same, weighted by sway: bokeh lights drift only while the flower sways
 let needsRender = true;
 let scheduled = false;
 let moving = false;      // something animated on the last frame
@@ -289,11 +311,12 @@ function ambientMotion() {
 }
 
 /** A renderer frame for a design (the live one by default). */
-function frameFor(d, { t = time, turn = 0, zoomK = 1 } = {}) {
+function frameFor(d, { t = time, drift: dr = drift, turn = 0, zoomK = 1 } = {}) {
   let rotation = fromQuat(viewQuat(d.view));
   if (turn) rotation = multiply(rotation, axisRotation([0, 1, 0], turn));
   return {
     time: t,
+    drift: dr,
     rotation,
     zoom: d.view.zoom * zoomK,
     pan: [d.view.panX, d.view.panY],
@@ -317,6 +340,7 @@ function tick(now) {
   const handMoving = view.update(dt);
   if (ambient) {
     time += dt;
+    drift += dt * store.state.motion.sway;
     if (store.state.motion.spin) spinAngle = (spinAngle + store.state.motion.spin * SPIN_RATE * dt) % (Math.PI * 2);
   }
   const revealing = gift ? stepGift(now) : false;
@@ -449,7 +473,7 @@ const dock = buildStarterDock($('#starters'), STARTERS, { onPick: pickStarter, t
 async function thumbnail(design) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const scene = buildPlant(design.flower, { detail: 0.5 });
-  const blob = await renderer.snapshot(frameFor(design, { t: 0 }), { width: Math.round(56 * dpr), height: Math.round(74 * dpr), scene });
+  const blob = await renderer.snapshot(frameFor(design, { t: 0, drift: 0 }), { width: Math.round(56 * dpr), height: Math.round(74 * dpr), scene });
   return blob ? URL.createObjectURL(blob) : null;
 }
 
@@ -594,11 +618,14 @@ function startGift({ preview = false, card = true, returnFocus = document.active
   spinAngle = 0;
   gift = { start: performance.now(), preview, card, done: false, openK: -1, editing, returnFocus };
   app.classList.add('gifting');
-  if (card) giftView.show(store.state.note, { preview, backdrop: store.state.scene.bgBottom });
+  if (card) giftView.show(store.state.note, { preview, backdrop: cardBackdrop() });
   giftView.setProgress(0);
   layout();
-  // The card's place is known once it is laid out.
-  raf(() => layout());
+  // The card's place is known once it is laid out (and the flower moves up for it).
+  raf(() => {
+    layout();
+    if (gift?.card) giftView.setBackdrop(cardBackdrop());
+  });
   requestRender();
 }
 

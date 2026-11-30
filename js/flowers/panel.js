@@ -6,7 +6,8 @@
 import { createControl, h } from '../ui/controls.js';
 import { ICONS } from '../ui/icons.js';
 import { PARAMS, SECTIONS } from './schema.js';
-import { BACKDROPS, PETAL_PALETTES } from './presets.js';
+import { BACKDROPS, PETAL_PALETTES, backdropValues, matchBackdrop } from './presets.js';
+import { BACKDROP_STYLES, styleIndex, backdropCss } from './backdrop.js';
 
 const TAB_KEY = 'halation.flowers.tab';
 
@@ -17,6 +18,7 @@ const svg = (body) =>
 // One pointed petal from the center up, turned to each angle.
 const petals = (angles, path, extra = '') => angles.map((a) => `<path d="${path}" transform="rotate(${a} 10 10)"${extra}/>`).join('');
 const PETAL = 'M10 8.6C8.5 6.9 8.5 4.4 10 2.4c1.5 2 1.5 4.5 0 6.2z';
+const FRAME = '<rect x="3" y="3" width="14" height="14" rx="3.2"/>';
 
 export const FLOWER_ICONS = {
   // tabs
@@ -42,6 +44,13 @@ export const FLOWER_ICONS = {
   natural: svg('<path d="M4 16c0-6.7 4.7-11.6 12-12 .2 7.3-5 12-12 12z"/><path d="M4 16l6.5-6.5" opacity=".55"/>'),
   pearl: svg('<circle cx="9.2" cy="10.8" r="5.6"/><path d="M6.4 9.4a3 3 0 0 1 2.1-2.2" opacity=".55"/><path d="M15.6 2.6l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5z"/>'),
   veil: svg('<path d="M12.6 15.6c3-2.8 3.6-6.6 1.8-9.6-.8-1.3-2-2.2-3.3-2.6" opacity=".45"/><path d="M8.4 17C4.4 14.8 3 11 4.1 7.4 5 4.8 6.7 3.4 8.4 3.2c1.7.2 3.4 1.6 4.3 4.2 1.1 3.6-.3 7.4-4.3 9.6z"/><path d="M8.4 17V6M8.4 12.4l-2.3-2.6M8.4 9.8l2.1-2.4M8.4 14.4l2.5-2.3" opacity=".6"/>'),
+  // backdrop styles, each in a frame
+  bdGradient: svg(`${FRAME}<path d="M3 7.6h14" opacity=".8"/><path d="M3 11.2h14" opacity=".5"/><path d="M3 14.4h14" opacity=".25"/>`),
+  bdGlow: svg(`${FRAME}<circle cx="10" cy="10" r="1.8" fill="currentColor" stroke="none"/><circle cx="10" cy="10" r="4" opacity=".55"/><circle cx="10" cy="10" r="6.2" opacity=".25"/>`),
+  bdSolid: svg(`<rect x="3" y="3" width="14" height="14" rx="3.2" fill="currentColor" fill-opacity=".3"/>`),
+  bdSpotlight: svg(`${FRAME}<path d="M8.4 3v1.6h3.2V3"/><path d="M8.4 4.6L5.6 13M11.6 4.6l2.8 8.4" opacity=".45"/><ellipse cx="10" cy="13.6" rx="4.4" ry="1.5"/>`),
+  bdBokeh: svg('<circle cx="7.2" cy="7.6" r="3.6"/><circle cx="13.8" cy="12.6" r="2.6" opacity=".6"/><circle cx="13" cy="4.8" r="1.4" opacity=".55"/><circle cx="6" cy="14.6" r="1.8" opacity=".4"/>'),
+  bdHorizon: svg(`${FRAME}<path d="M3 11.6h14"/><path d="M7 11.6a3 3 0 0 1 6 0" opacity=".55"/>`),
 };
 
 const TAB_ICONS = { flower: 'flower', style: 'style', scene: 'scene', motion: 'motion' };
@@ -147,7 +156,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function sectionBadge(id, s) {
   if (id === 'flower') return s.flower.species === 'lotus' ? `${cap(s.flower.lotus)} lotus` : `${cap(s.flower.lily)} lily`;
   if (id === 'style') return cap(s.style.material);
-  if (id === 'scene') return BACKDROPS.find((b) => b.top === s.scene.bgTop && b.bottom === s.scene.bgBottom)?.name ?? '';
+  if (id === 'scene') return matchBackdrop(s.scene)?.name ?? BACKDROP_STYLES[styleIndex(s.scene.backdrop)].label;
   if (id === 'motion') {
     const m = s.motion;
     return m.sway + m.flutter === 0 && !m.spin ? 'Still' : m.spin ? 'Turning' : 'Breeze';
@@ -186,29 +195,36 @@ function paletteLibrary(body, store) {
   };
 }
 
-// Backdrops: soft walls and a few deep ones.
+// Backdrops: each tile previews its style in CSS; a tap sets the style and
+// its colors as one step.
 function backdropLibrary(body, store) {
   const items = BACKDROPS.map((bd) => {
     const b = h('button', {
       class: 'fl-swatch fl-backdrop',
-      title: bd.name,
-      'aria-label': `Backdrop: ${bd.name}`,
-      style: { background: `linear-gradient(${bd.top}, ${bd.bottom})` },
+      title: `${bd.name} · ${bd.mood}`,
+      'aria-label': `Backdrop: ${bd.name} (${bd.mood.toLowerCase()})`,
+      style: { background: backdropCss(bd) },
       onclick: () => {
-        Object.assign(store.state.scene, { bgTop: bd.top, bgBottom: bd.bottom });
+        Object.assign(store.state.scene, backdropValues(bd));
         store.emit('scene');
         store.commit();
       },
     });
-    return { bd, b };
+    return { bd, b, light: 135 };
   });
   body.append(h('div', { class: 'fl-lib' }, items.map((i) => i.b)));
   return () => {
     const sc = store.state.scene;
-    for (const { bd, b } of items) {
-      const on = bd.top === sc.bgTop && bd.bottom === sc.bgBottom;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-pressed', String(on));
+    const match = matchBackdrop(sc);
+    for (const it of items) {
+      const on = it.bd === match;
+      it.b.classList.toggle('active', on);
+      it.b.setAttribute('aria-pressed', String(on));
+      // spotlight tiles aim their pool where the light comes from
+      if (it.bd.backdrop === 'spotlight' && it.light !== sc.lightAngle) {
+        it.light = sc.lightAngle;
+        it.b.style.background = backdropCss({ ...it.bd, lightAngle: sc.lightAngle });
+      }
     }
   };
 }
@@ -249,7 +265,7 @@ export function buildStarterDock(strip, starters, { onPick, thumbnail, ready = (
       'aria-pressed': 'false',
       'data-id': s.id,
       // Until its thumbnail arrives, a starter shows its backdrop.
-      style: { backgroundImage: `linear-gradient(${s.design.scene.bgTop}, ${s.design.scene.bgBottom})` },
+      style: { backgroundImage: backdropCss(s.design.scene) },
       onclick: () => onPick(s),
     });
     strip.append(b);

@@ -87,7 +87,8 @@ Silk, light bands, mesh gradients, ribbons, threads of light that can pinch into
 
 **Flowers (beta)**: a separate mode for designing a 3D flower to send to someone.
 - Lilies (oriental, trumpet, tiger and asiatic) and the lotus (bowl, cup and open), with blooms, buds, stem, leaves and stamens, and petals that curl, ruffle, widen and lengthen
-- Natural, Pearl (holographic nacre with tiny jewel beads) and Veil (see-through petals with fine veins) materials, a soft studio light, backdrop colors and a cast shadow
+- Natural, Pearl (holographic nacre with tiny jewel beads) and Veil (see-through petals with fine veins) materials, a soft studio light and a cast shadow
+- Six backdrop styles (gradient at any angle, glow, solid, spotlight, out-of-focus bokeh lights and a glowing horizon) with an optional paper grain, and a one-tap library of 24 backdrops
 - Drag to turn the flower on any axis, pinch or scroll to zoom, and let it sway in a light breeze
 - Send it as a link with a note (to, message, from): it opens full screen, blooms, then shows the note. The note lives only in the link
 - Download PNGs for phones, squares and desktops, with or without the note
@@ -113,7 +114,7 @@ field ─▶ glass ─▶ screen ─▶ (streaks) ─▶ bloom ─▶ finish
 
 All sizes are relative to the canvas height, so a 4× export looks exactly like the preview, only sharper. Exports render offscreen and stream into a built-in PNG encoder (which makes 16-bit output possible) using the browser's native compression.
 
-**Flowers** builds each flower from math rather than models: petals, leaves, stems and stamens are parametric surfaces and tubes generated in JavaScript (a few milliseconds per flower, so the bloom animation can rebuild them every frame). A small WebGL 2 renderer draws them in a studio whose light and backdrop move with the camera: a shadow map, multisampled antialiasing, two-sided petal shading with back-lit translucency, procedural veins, spots and pearl sheen, depth-sorted see-through petals, and a neutral tone curve that keeps whites white. Sway and flutter run in the vertex shader.
+**Flowers** builds each flower from math rather than models: petals, leaves, stems and stamens are parametric surfaces and tubes generated in JavaScript (a few milliseconds per flower, so the bloom animation can rebuild them every frame). A small WebGL 2 renderer draws them in a studio whose light and backdrop move with the camera (glows, spotlights, bokeh and horizons are drawn procedurally around the flower, at a fixed cost per pixel): a shadow map, multisampled antialiasing, two-sided petal shading with back-lit translucency, procedural veins, spots and pearl sheen, depth-sorted see-through petals, and a neutral tone curve that keeps whites white. Sway and flutter run in the vertex shader.
 
 Built with plain JavaScript and WebGL 2. No frameworks, no build step, no dependencies. See [CONTRIBUTING.md](CONTRIBUTING.md) for the project structure and how to add effects.
 

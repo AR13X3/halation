@@ -8,6 +8,7 @@
 
 import { clamp, mix, rad, identity, multiply, ortho, lookAt, translation, transformPoint, hexToLinear, hexToRgb, srgbToLinear } from './math.js';
 import { SCENE_VERT, SHADOW_VERT, SHADOW_FRAG, QUAD_VERT, BACKDROP_FRAG, BLUR_FRAG, bladeFrag, bodyFrag } from './shaders.js';
+import { styleIndex, backdropTone } from './backdrop.js';
 
 const FOV = 28;          // field of view across the shorter side of the frame (degrees)
 const TILE = 1024;       // exports render in tiles of at most this size
@@ -478,8 +479,13 @@ export class FlowerRenderer {
     const stigma = veil ? scale3(edge, 0.7) : pearl ? mix3(scale3(anther, 0.5), [0.2, 0.15, 0.14], 0.7) : mix3(scale3(stemC, 0.9), scale3(anther, 0.6), 0.3);
     const pod = veil ? mix3(edge, petal, 0.35) : pearl ? mix3(petal, hexToLinear('#dcd9a4'), 0.55) : mix3(hexToLinear('#d8d36c'), stemC, 0.15);
 
-    const top = hexToRgb(sc.bgTop || '#efedf1'), bottom = hexToRgb(sc.bgBottom || '#dcd8de');
-    const wall = srgbToLinear(mix3(top, bottom, 0.5));
+    const hex = (v, fb) => hexToRgb(/^#[0-9a-f]{6}$/i.test(v || '') ? v : fb);
+    const top = hex(sc.bgTop, '#efedf1'), bottom = hex(sc.bgBottom, '#dcd8de');
+    // what the surroundings reflect: the backdrop's middle tone
+    const wall = srgbToLinear(backdropTone(sc));
+    // Backdrop shapes are placed from the flower's frame centre on screen
+    // (where pan puts it) and measured in its projected radius.
+    const frameR = (zoom * Math.min(W, H)) / 2;
 
     const U = {
       u_model: model,
@@ -504,6 +510,15 @@ export class FlowerRenderer {
       u_frameRect: [0, 0, W, H],
       u_bgTop: top,
       u_bgBottom: bottom,
+      u_bgAccent: hex(sc.bgAccent, '#fff4e0'),
+      u_backdrop: styleIndex(sc.backdrop),
+      u_bgAngle: rad(clamp(num(sc.bgAngle), -180, 180)),
+      u_bdFrame: [W / 2 + pan[0] * frameR, H / 2 + pan[1] * frameR, frameR],
+      u_bdShape: [clamp(num(sc.glowSize, 1), 0.05, 4), clamp(num(sc.glowX), -1, 1), clamp(num(sc.glowY), -1, 1)],
+      u_bdLight: [Math.cos(la), Math.sin(la)],
+      u_bokeh: [unit(sc.bokehAmount, 0.5), unit(sc.bokehSize, 0.5)],
+      u_bgTime: num(frame.drift),
+      u_texture: unit(sc.texture),
       u_tanHalf: [tanX, tanY],
       u_wallZ: -deepest + radius * 0.05,
       u_shadow: shadow,

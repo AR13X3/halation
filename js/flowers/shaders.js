@@ -11,6 +11,8 @@
 // measured in model units on the blade itself (the shape attribute), so veins,
 // spots and gems keep their real size at every zoom and export resolution.
 
+import { SHAPE } from './backdrop.js';
+
 const HEADER = /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
@@ -906,12 +908,23 @@ export const QUAD_VERT = HEADER + /* glsl */ `
 layout(location = 0) in vec2 a_pos;
 void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }`;
 
-// The backdrop: a camera-facing wall behind the flower with the chosen
-// gradient (interpolated in sRGB, as in CSS) and a soft shadow. Where the
-// shadow doesn't reach it shows the chosen colours exactly; it is not tone
-// mapped.
+// The backdrop: a camera-facing wall behind the flower in one of six styles
+// (BACKDROP_STYLES in backdrop.js, which mirrors these shapes in JS), with a
+// soft shadow and the vignette over every style. Colours mix in sRGB, as in
+// CSS, so where nothing covers them the chosen colours show exactly; it is
+// not tone mapped. Shapes are measured from the flower's frame centre in frame
+// radii, so they sit the same way around it on screen and in any export.
+const glf = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));   // a JS number as a GLSL float
 export const BACKDROP_FRAG = HEADER + `#define LOW 0\n` + COMMON + FINISH + /* glsl */ `
-uniform vec3 u_bgTop, u_bgBottom;  // sRGB 0..1
+uniform vec3 u_bgTop, u_bgBottom, u_bgAccent;  // sRGB 0..1
+uniform int u_backdrop;            // 0 gradient, 1 glow, 2 solid, 3 spotlight, 4 bokeh, 5 horizon
+uniform float u_bgAngle;           // gradient direction (radians, clockwise; 0 = top colour at the top)
+uniform vec3 u_bdFrame;            // the flower's frame centre (px of the full image) and frame radius (px)
+uniform vec3 u_bdShape;            // size, centre offset x and y (frame radii)
+uniform vec2 u_bdLight;            // spotlight: unit vector toward the key light on screen
+uniform vec2 u_bokeh;              // amount, size (0..1)
+uniform float u_bgTime;            // bokeh drift clock (s, runs only while the flower sways)
+uniform float u_texture;           // paper grain, 0..1
 uniform vec2 u_tanHalf;            // tan of the half field of view, x and y
 uniform float u_wallZ;             // distance from the camera to the wall
 uniform mat4 u_wallVP;             // view space → the wall light's clip space
@@ -919,9 +932,106 @@ uniform sampler2D u_mask;          // light reaching the wall (blurred)
 uniform float u_shadow;            // 0..1
 out vec4 fragColor;
 
+// 0 at the bottom colour, 1 at the top; at an angle the gradient line spans
+// the frame corner to corner, as in CSS.
+float gradientT(vec2 uv) {
+  if (u_bgAngle == 0.0) return uv.y;
+  vec2 d = vec2(sin(u_bgAngle), cos(u_bgAngle));
+  vec2 P = (uv - 0.5) * u_frameRect.zw;
+  return clamp(0.5 + dot(P, d) / (abs(u_frameRect.z * d.x) + abs(u_frameRect.w * d.y)), 0.0, 1.0);
+}
+
+// One layer of out-of-focus lights. Each grid cell may hold one disc no
+// larger than half a cell with its centre inside the cell, so a pixel only
+// needs the 2×2 cells around its nearest corner: a fixed, small cost.
+// q: frame radii; cell: cell size (frame radii); soft: edge blur (share of
+// the radius). Returns the lights' colour and how much they cover.
+vec4 bokehLayer(vec2 q, float cell, float seed, float density, float soft) {
+  vec2 g = q / cell;
+  vec2 base = floor(g + 0.5) - 1.0;
+  float px = 1.0 / (u_bdFrame.z * cell);     // one pixel, in cells
+  vec3 acc = vec3(0.0);
+  float cover = 0.0;
+  vec3 pale = mix(u_bgAccent, vec3(1.0), 0.4);
+  for (int j = 0; j < 4; j++) {
+    vec2 id = base + vec2(float(j & 1), float(j >> 1));
+    vec4 h = hash42(id + seed);
+    if (h.x > density) continue;
+    float r = mix(0.16, 0.48, h.y * h.y);
+    vec2 ctr = id + 0.5 + (h.zw - 0.5) * (1.0 - 2.0 * r);
+    float d = length(g - ctr);
+    float disc = 1.0 - smoothstep(r * (1.0 - soft) - px, r + px, d);
+    // a real out-of-focus highlight is a touch brighter toward its rim;
+    // most are dim, a few bright
+    float b = fract(h.x * 17.13 + h.w * 5.71);
+    float k = disc * mix(0.86, 1.0, smoothstep(r * 0.4, r, d)) * (0.22 + 0.78 * b * b);
+    acc += mix(u_bgAccent, pale, fract(h.w * 3.7)) * k;
+    cover += k;
+  }
+  return vec4(acc / max(cover, 1e-4), min(cover, 1.0));
+}
+
+// A fine, still paper grain (about ±1), with a softer mottle under it.
+float paperGrain(vec2 q) {
+  vec2 p = q * 150.0;
+  float tooth = gnoise(p) * 0.65 + gnoise(p * 2.13 + 7.7) * 0.35;
+  float mottle = gnoise(q * 7.0 + 3.1) * 0.7 + gnoise(q * 19.0 - 1.7) * 0.3;
+  // tooth finer than about two pixels would only shimmer: let it fade
+  float fine = smoothstep(1.2, 2.4, u_bdFrame.z / 150.0);
+  return tooth * 1.3 * fine + mottle * 0.8;
+}
+
 void main() {
   vec2 uv = frameUV();
-  vec3 c = srgbToLinear(mix(u_bgBottom, u_bgTop, uv.y));
+  vec2 px = gl_FragCoord.xy + u_frameRect.xy;
+  vec2 q = (px - u_bdFrame.xy) / u_bdFrame.z;   // frame radii from the flower's centre, y up
+  float size = u_bdShape.x;
+  vec2 off = u_bdShape.yz * ${glf(SHAPE.offset)};
+  vec3 wall;   // sRGB
+  if (u_backdrop == 1) {
+    float r = length(q - off) / (${glf(SHAPE.glowRadius)} * size);
+    wall = mix(u_bgBottom, u_bgTop, exp(-${glf(SHAPE.glowFalloff)} * r * r));
+  } else if (u_backdrop == 2) {
+    wall = u_bgTop;
+  } else if (u_backdrop == 3) {
+    vec2 d = q - off - u_bdLight * ${glf(SHAPE.spotShift)};
+    d.y /= ${glf(SHAPE.spotStretch)};
+    float r = length(d) / (${glf(SHAPE.spotRadius)} * size);
+    float pool = 1.0 - smoothstep(${glf(SHAPE.spotEdge)}, 1.0, r);
+    wall = mix(u_bgBottom, u_bgTop, pool + (1.0 - pool) * ${glf(SHAPE.spotSpill)} * exp(-0.7 * r * r));
+  } else if (u_backdrop == 5) {
+    // brightest at the horizon line, fading up into the sky like light; the
+    // ground below settles sooner
+    float t = (q.y - (${glf(SHAPE.horizonY)} + off.y)) / (${glf(SHAPE.horizonWidth)} * size);
+    if (t < 0.0) {
+      wall = mix(u_bgAccent, u_bgBottom, smoothstep(0.0, 1.0, -t / ${glf(SHAPE.horizonDown)}));
+    } else {
+      const float K = ${glf(SHAPE.horizonFade)};
+      float x = min(t / ${glf(SHAPE.horizonUp)}, 1.0);
+      wall = mix(u_bgAccent, u_bgTop, 1.0 - (exp(-K * x) - exp(-K)) / (1.0 - exp(-K)));
+    }
+  } else {
+    wall = mix(u_bgBottom, u_bgTop, gradientT(uv));
+  }
+  // Grain sits on the wall (under the out-of-focus lights), in sRGB so it
+  // reads about as well on deep colours as on pale ones.
+  if (u_texture > 0.0) {
+    float g = paperGrain(q) * u_texture * 0.06;
+    wall = clamp(wall * (1.0 + g) + g * 0.3, 0.0, 1.0);
+  }
+  if (u_backdrop == 4 && u_bokeh.x > 0.0) {
+    // A softly mottled field (defocused leaves and light) under two layers of
+    // lights: far ones small and crisper, near ones large, faint and soft,
+    // drifting a little faster, like depth.
+    wall = mix(wall, mix(wall, u_bgAccent, 0.5), max(gnoise(q * 0.8 + 5.3), 0.0) * 0.22 * u_bokeh.x);
+    float cell = mix(0.16, 0.38, u_bokeh.y);
+    vec2 drift = vec2(u_bgTime * 0.03, sin(u_bgTime * 0.21) * 0.05);
+    vec4 far = bokehLayer(q - drift, cell, 3.1, mix(0.1, 0.62, u_bokeh.x), 0.22);
+    vec4 near = bokehLayer(q - drift * 1.7, cell * 2.4, 11.7, mix(0.04, 0.32, u_bokeh.x), 0.6);
+    wall = mix(wall, far.rgb, far.a * 0.6);
+    wall = mix(wall, near.rgb, near.a * 0.4);
+  }
+  vec3 c = srgbToLinear(wall);
   if (u_shadow > 0.0) {
     vec3 P = vec3((uv * 2.0 - 1.0) * u_tanHalf, -1.0) * u_wallZ;
     vec2 s = (u_wallVP * vec4(P, 1.0)).xy * 0.5 + 0.5;

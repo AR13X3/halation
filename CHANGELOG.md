@@ -4,8 +4,15 @@ Notable changes to Halation. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Added
+
+- **Flowers: backdrop styles.** The backdrop in the Scene tab comes in six styles: **Gradient** (now at any **Angle**), **Glow** (light behind the flower that fades to the edges), **Solid**, **Spotlight** (a pool of light on the wall, aimed from where the light comes), **Bokeh** (out-of-focus lights that drift only while the flower sways) and **Horizon** (a sky, a glow along the horizon and the ground below). Glows, spotlights and horizons can be sized and moved, and **Texture** adds a fine paper grain to any style.
+- **Flowers: a backdrop library of 24**, a row per mood: soft walls, glows, spotlights, bokeh, horizons and deep walls. Each tile previews its style, and one tap applies it (one undo step).
+
 ### Changed
 
+- The **Tiger Lily**, **Blush Veil Lotus** and **Golden Asiatic** starters now stand in front of a spotlight, a glow and a horizon. Flowers you've saved or sent look exactly as before.
+- The message card on a received flower, and the frosted panels, pick their light or dark glass from the backdrop color where they actually sit.
 - **Flowers: Veil** petals read as pale, glowing tissue: the body is lighter and more see-through, so overlapping petals show through each other, and the veins come in three orders (main veins, their forks and a fine net between them). Margins are a thin, crisp line in the edge color with a short flush inside it, and lotus leaves are translucent with a net of curved veins.
 - **Flowers: Natural** petals have crisp margin colors that run out a little along the veins instead of a soft blur, a throat color that spreads along the veins, raised spots with irregular outlines, veins in a deeper shade of the petal color, and shade between petals that keeps the petal's color instead of turning grey.
 
@@ -100,6 +107,7 @@ First public release.
 - Settings search (`/`), which also lists settings hidden by the current look and the change that reveals them.
 - Performance modes (Auto, Eco, Balanced, Max) with dynamic resolution.
 
+[Unreleased]: https://github.com/AR13X3/halation/compare/v1.3.0...HEAD
 [1.3.0]: https://github.com/AR13X3/halation/releases/tag/v1.3.0
 [1.2.0]: https://github.com/AR13X3/halation/releases/tag/v1.2.0
 [1.1.0]: https://github.com/AR13X3/halation/releases/tag/v1.1.0
