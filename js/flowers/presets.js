@@ -8,6 +8,7 @@
 
 import { DEFAULTS, MAX_LOTUS_BLOOMS, MAX_LOTUS_BUDS, sanitize } from './schema.js';
 import { hexToRgb, rgbToHex, clamp } from './math.js';
+import { BACKDROP_KEYS, usesKey } from './backdrop.js';
 
 // ── varieties ───────────────────────────────────────────────────────────────
 // shape: the Flower sliders. colors: the Style values it has as a Natural flower.
@@ -180,25 +181,49 @@ function tint(hex, k) {
   return rgbToHex(hexToRgb(hex).map((c) => c + (1 - c) * k));
 }
 
-/** Relative brightness (0..1) of a backdrop, for the panels' contrast. */
-export const backdropLuminance = (scene) => (luminance(scene.bgTop) + luminance(scene.bgBottom)) / 2;
-
 // ── libraries ───────────────────────────────────────────────────────────────
-// Backdrops: soft walls first, then a few deep ones for bright flowers.
+// Backdrops, a row per mood in the six-wide grid: soft walls, then glows,
+// spotlights, out-of-focus lights, horizons and a few deep walls for bright
+// flowers. Each sets the backdrop's style and colors; what an entry leaves
+// out returns to its default, so a tile always looks like its preview.
+const wall = (name, bgTop, bgBottom) => ({ name, mood: 'Wall', backdrop: 'gradient', bgTop, bgBottom });
 export const BACKDROPS = [
-  { name: 'Pearl grey', top: '#efe9ee', bottom: '#dacfd8' },
-  { name: 'Paper', top: '#f7f6f2', bottom: '#e4e2dc' },
-  { name: 'Ivory', top: '#f5efe6', bottom: '#e0d5c4' },
-  { name: 'Blush', top: '#f4e6e5', bottom: '#dcc0c3' },
-  { name: 'Apricot', top: '#f6e4d3', bottom: '#e0bb98' },
-  { name: 'Sage', top: '#e1e8e1', bottom: '#b8c6bb' },
-  { name: 'Sky', top: '#dde8f0', bottom: '#a8c0d2' },
-  { name: 'Dusk', top: '#e0e4ef', bottom: '#b6bdd4' },
-  { name: 'Mauve', top: '#d8c6cf', bottom: '#9a7686' },
-  { name: 'Moss', top: '#35504b', bottom: '#17282a' },
-  { name: 'Wine', top: '#4c2632', bottom: '#1e0d13' },
-  { name: 'Ink', top: '#2c2a35', bottom: '#0f0e13' },
+  wall('Pearl grey', '#efe9ee', '#dacfd8'),
+  wall('Paper', '#f7f6f2', '#e4e2dc'),
+  wall('Ivory', '#f5efe6', '#e0d5c4'),
+  wall('Blush', '#f4e6e5', '#dcc0c3'),
+  wall('Apricot', '#f6e4d3', '#e0bb98'),
+  wall('Sage', '#e1e8e1', '#b8c6bb'),
+  wall('Sky', '#dde8f0', '#a8c0d2'),
+  wall('Dusk', '#e0e4ef', '#b6bdd4'),
+  wall('Mauve', '#d8c6cf', '#9a7686'),
+  { name: 'Candlelight', mood: 'Glow', backdrop: 'glow', bgTop: '#fbf1e3', bgBottom: '#d3c1ae', glowSize: 1.1 },
+  { name: 'Rosewater', mood: 'Glow', backdrop: 'glow', bgTop: '#f8e8ea', bgBottom: '#c9a2ad' },
+  { name: 'Moonlight', mood: 'Glow', backdrop: 'glow', bgTop: '#5a5874', bgBottom: '#13121d', glowSize: 0.9 },
+  { name: 'Gallery', mood: 'Spotlight', backdrop: 'spotlight', bgTop: '#efe9e1', bgBottom: '#8c847b' },
+  { name: 'Greenhouse', mood: 'Spotlight', backdrop: 'spotlight', bgTop: '#4d6c64', bgBottom: '#0f1c1d' },
+  { name: 'Velvet', mood: 'Spotlight', backdrop: 'spotlight', bgTop: '#74495c', bgBottom: '#1b0e15' },
+  { name: 'Garden', mood: 'Bokeh', backdrop: 'bokeh', bgTop: '#b9cdb0', bgBottom: '#6d8a69', bgAccent: '#fff3d6', bokehSize: 0.6 },
+  { name: 'Blossom', mood: 'Bokeh', backdrop: 'bokeh', bgTop: '#f0dbe1', bgBottom: '#cfa5b3', bgAccent: '#fffaf6', bokehAmount: 0.6 },
+  { name: 'Fairy lights', mood: 'Bokeh', backdrop: 'bokeh', bgTop: '#2f2c3d', bgBottom: '#0e0d15', bgAccent: '#f4cd8c', bokehAmount: 0.55, bokehSize: 0.4 },
+  { name: 'Dawn', mood: 'Horizon', backdrop: 'horizon', bgTop: '#dfe2f0', bgBottom: '#c6b6c7', bgAccent: '#f9dcc6' },
+  { name: 'Sea mist', mood: 'Horizon', backdrop: 'horizon', bgTop: '#e0e9ee', bgBottom: '#a8bec4', bgAccent: '#f7f4eb' },
+  { name: 'Evening', mood: 'Horizon', backdrop: 'horizon', bgTop: '#353a5d', bgBottom: '#211c2c', bgAccent: '#e3a07c', glowSize: 0.9 },
+  { ...wall('Moss', '#35504b', '#17282a'), mood: 'Deep' },
+  { ...wall('Wine', '#4c2632', '#1e0d13'), mood: 'Deep' },
+  { ...wall('Ink', '#2c2a35', '#0f0e13'), mood: 'Deep' },
 ];
+
+/** The scene values a library entry sets (every backdrop key, defaults for the rest). */
+export function backdropValues(entry) {
+  return Object.fromEntries(BACKDROP_KEYS.map((k) => [k, entry[k] ?? DEFAULTS.scene[k]]));
+}
+
+/** The library entry a scene shows, if any (only what its style uses has to match). */
+export function matchBackdrop(scene) {
+  return BACKDROPS.find((e) => e.backdrop === scene.backdrop
+    && BACKDROP_KEYS.every((k) => k === 'backdrop' || !usesKey(e.backdrop, k) || (e[k] ?? DEFAULTS.scene[k]) === scene[k])) || null;
+}
 
 // Petal palettes: body, center, edges and freckles that belong together.
 export const PETAL_PALETTES = [
@@ -246,7 +271,8 @@ export const STARTERS = [
     species: 'lotus', variety: 'bowl', material: 'veil',
     flower: { leaves: 0.52, seed: 815 },
     style: { ...SIGNATURE.veil, translucency: 0.58 },
-    scene: { bgTop: '#d8c6cf', bgBottom: '#9a7686', shadow: 0.3, softness: 0.85, lightAngle: 122, lightHeight: 32, exposure: 0.05, vignette: 0.2 },
+    // a soft glow behind the bloom
+    scene: { backdrop: 'glow', bgTop: '#e6d6dd', bgBottom: '#94707f', glowY: 0.25, shadow: 0.3, softness: 0.85, lightAngle: 122, lightHeight: 32, exposure: 0.05, vignette: 0.2 },
     motion: { sway: 0.3, flutter: 0.2, wind: 0.25 },
   }),
   starter('rose-oriental', 'Rose Oriental', {
@@ -265,7 +291,8 @@ export const STARTERS = [
     variety: 'tiger', material: 'natural',
     flower: { seed: 377 },
     style: { translucency: 0.38, gloss: 0.3 },
-    scene: { bgTop: '#35504b', bgBottom: '#17282a', shadow: 0.5, softness: 0.6, lightAngle: 140, lightHeight: 36, exposure: 0.15, vignette: 0.25 },
+    // a pool of light on a deep green wall
+    scene: { backdrop: 'spotlight', bgTop: '#4d6c64', bgBottom: '#0f1c1d', shadow: 0.5, softness: 0.6, lightAngle: 140, lightHeight: 36, exposure: 0.15, vignette: 0.25 },
     motion: { sway: 0.4, wind: 0.4 },
   }),
   starter('crimson-veil', 'Crimson Veil', {
@@ -283,7 +310,8 @@ export const STARTERS = [
   starter('golden-asiatic', 'Golden Asiatic', {
     variety: 'asiatic', material: 'natural',
     flower: { seed: 4404 },
-    scene: { bgTop: '#dde8f0', bgBottom: '#a8c0d2', shadow: 0.5, softness: 0.66, lightAngle: 135, lightHeight: 46, exposure: 0.02, vignette: 0.12 },
+    // a pale summer sky over the sea
+    scene: { backdrop: 'horizon', bgTop: '#d9e5ef', bgBottom: '#a9bccb', bgAccent: '#f8ecd6', shadow: 0.5, softness: 0.66, lightAngle: 135, lightHeight: 46, exposure: 0.02, vignette: 0.12 },
   }),
 ];
 

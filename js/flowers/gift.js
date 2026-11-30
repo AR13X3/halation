@@ -482,8 +482,8 @@ export function createGiftView({ onReplay, onMakeOwn, onExit } = {}) {
 
   /**
    * Shows the overlay for a note ({ to, message, from }); an empty note shows
-   * only the buttons. `backdrop` ('#rrggbb', the color behind the card, e.g.
-   * scene.bgBottom) picks a light or dark card so it reads on any backdrop.
+   * only the buttons. `backdrop` ('#rrggbb', the color behind the card)
+   * picks a light or dark card so it reads on any backdrop.
    */
   function show(note, { preview: isPreview = false, backdrop } = {}) {
     const n = cleanNote(note);
@@ -499,7 +499,7 @@ export function createGiftView({ onReplay, onMakeOwn, onExit } = {}) {
     fromLine.hidden = !n.from;
     card.hidden = noteIsEmpty(n);
     stack.classList.toggle('no-card', card.hidden);
-    el.dataset.tone = /^#[0-9a-f]{6}$/i.test(backdrop || '') ? toneFor(backdrop) : 'dark';
+    setBackdrop(backdrop);
     bar.hidden = !preview;
     if (!el.isConnected) document.body.append(el);
     el.hidden = false;
@@ -507,6 +507,11 @@ export function createGiftView({ onReplay, onMakeOwn, onExit } = {}) {
     window.removeEventListener('keydown', onKey, true);
     window.addEventListener('keydown', onKey, true);
     if (preview) exitBtn.focus({ preventScroll: true });
+  }
+
+  /** The color behind the card changed (e.g. once the flower has moved up for it). */
+  function setBackdrop(backdrop) {
+    el.dataset.tone = /^#[0-9a-f]{6}$/i.test(backdrop || '') ? toneFor(backdrop) : 'dark';
   }
 
   function hide() {
@@ -532,7 +537,7 @@ export function createGiftView({ onReplay, onMakeOwn, onExit } = {}) {
     return Math.max(0, innerHeight - stack.getBoundingClientRect().top);
   }
 
-  return { el, show, hide, setProgress, occupiedHeight, isShown: () => !el.hidden };
+  return { el, show, hide, setBackdrop, setProgress, occupiedHeight, isShown: () => !el.hidden };
 }
 
 // ── reveal timeline ─────────────────────────────────────────────────────────

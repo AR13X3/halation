@@ -2,6 +2,18 @@
 
 Notable changes to Halation. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Flowers: backdrop styles.** The backdrop in the Scene tab comes in six styles: **Gradient** (now at any **Angle**), **Glow** (light behind the flower that fades to the edges), **Solid**, **Spotlight** (a pool of light on the wall, aimed from where the light comes), **Bokeh** (out-of-focus lights that drift only while the flower sways) and **Horizon** (a sky, a glow along the horizon and the ground below). Glows, spotlights and horizons can be sized and moved, and **Texture** adds a fine paper grain to any style.
+- **Flowers: a backdrop library of 24**, a row per mood: soft walls, glows, spotlights, bokeh, horizons and deep walls. Each tile previews its style, and one tap applies it (one undo step).
+
+### Changed
+
+- The **Tiger Lily**, **Blush Veil Lotus** and **Golden Asiatic** starters now stand in front of a spotlight, a glow and a horizon. Flowers you've saved or sent look exactly as before.
+- The message card on a received flower, and the frosted panels, pick their light or dark glass from the backdrop color where they actually sit.
+
 ## [1.3.0] - 2026-12-01
 
 ### Changed
@@ -93,6 +105,7 @@ First public release.
 - Settings search (`/`), which also lists settings hidden by the current look and the change that reveals them.
 - Performance modes (Auto, Eco, Balanced, Max) with dynamic resolution.
 
+[Unreleased]: https://github.com/AR13X3/halation/compare/v1.3.0...HEAD
 [1.3.0]: https://github.com/AR13X3/halation/releases/tag/v1.3.0
 [1.2.0]: https://github.com/AR13X3/halation/releases/tag/v1.2.0
 [1.1.0]: https://github.com/AR13X3/halation/releases/tag/v1.1.0

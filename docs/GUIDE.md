@@ -248,8 +248,21 @@ Start from one of the starter designs in the dock, then make it yours in the fou
 | --- | --- |
 | **Flower** | Lily (**Oriental**, **Trumpet**, **Tiger** or **Asiatic**) or lotus (**Bowl**, **Cup** or **Open**); how many **Blooms** and **Buds**, how **Open** they are; petal **Curl**, **Ruffle**, **Width** and **Length**; how much **Stem** and how many **Leaves** show; **Stamens**; and **Variation** for a different natural arrangement. Picking a variety resets the petal shape to suit it. |
 | **Style** | The **Material**: **Natural**, **Pearl** (white nacre with holographic bands and tiny jewel beads) or **Veil** (see-through petals with fine veins and colored edges), with colors for the petal, center, edges and veins, spots, pollen, stem and leaves, and sliders for spots, veins, edge tint, translucency, gloss, iridescence and sparkle. |
-| **Scene** | The backdrop (two colors and a library of soft walls), the **Shadow** the flower casts on it and its **Softness**, the light's **Direction** and **Height**, **Exposure** and **Vignette**. |
+| **Scene** | The **Backdrop**: a library of ready backdrops, its **Style** and colors, and **Texture**; the **Shadow** the flower casts on it and its **Softness**; the light's **Direction** and **Height**, **Exposure** and **Vignette**. |
 | **Motion** | **Sway**, **Flutter** and **Breeze speed** for a gentle breeze, **Turn** to rotate the flower slowly, and **Bloom on open**, which plays the bloom when someone opens your link. |
+
+**Backdrops.** Tap a tile in the library to use it (each one previews its style), or pick a **Style** and set its colors. The colors and sliders take their names from the style:
+
+| Style | What it looks like |
+| --- | --- |
+| **Gradient** | A wall from a **Top** color to a **Bottom** color. **Angle** turns it. |
+| **Glow** | Soft light behind the flower (**Glow**) fading to the **Edges**. **Size**, **Center X** and **Center Y** shape and move it. |
+| **Solid** | One **Color**. |
+| **Spotlight** | A pool of **Light** on a darker **Wall**, nudged toward where the light comes from (it follows **Direction**). **Size** and **Center X/Y** as for Glow. |
+| **Bokeh** | Out-of-focus **Lights** over a gradient, like a garden or a string of lights behind a macro photo. **Amount** and **Size** set how many and how large; they drift only while the flower sways. |
+| **Horizon** | A **Sky**, a glowing **Horizon** and the color **Below**. **Width** spreads the glow and **Height** moves the horizon. |
+
+**Texture** adds a fine paper grain to any style, and the shadow and vignette work with all of them. Glows, spotlights, lights and horizons are placed around the flower, so they keep their place when you zoom, when it is sent, and in downloads.
 
 **Turning the flower.** Drag to turn it on any axis, scroll or pinch to zoom, and right-drag (or drag with two fingers) to move it. On a phone, twisting two fingers rolls it. Arrow keys turn it a little, `+` and `-` zoom, and double-click or `0` brings it back to the front. The light and backdrop stay put, so it always looks lit from the same side.
 
