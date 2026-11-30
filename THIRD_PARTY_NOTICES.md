@@ -15,7 +15,7 @@ Licensed under the MIT License (below). Source: https://github.com/ashima/webgl-
 
 ## Hash without Sine
 
-Used in `js/gl/shaders.js`.
+Used in `js/gl/shaders.js` and `js/flowers/shaders.js`.
 
 ```
 Copyright (c) 2014 David Hoskins
@@ -32,6 +32,16 @@ Copyright (c) 2017 Pavel Dobryakov
 ```
 
 Licensed under the MIT License (below). Source: https://github.com/PavelDoGreat/WebGL-Fluid-Simulation
+
+## Khronos PBR Neutral tone mapping
+
+The tone-mapping curve in `js/flowers/shaders.js` follows the Khronos PBR Neutral reference implementation.
+
+```
+Copyright 2024 The Khronos Group, Inc.
+```
+
+Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Source: https://github.com/KhronosGroup/ToneMapping
 
 ## Techniques
 

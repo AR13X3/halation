@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://ar13x3.github.io/halation/"><b>Open the app</b></a> ·
+  <a href="https://ar13x3.github.io/halation/flowers.html">Flowers (beta)</a> ·
   <a href="docs/GUIDE.md">User guide</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="#license">License</a> ·
@@ -20,6 +21,8 @@
 ![Halation in use: picking a look, switching the glass to Wavy, raising the wave amount and pressing Surprise me](assets/demo.webp)
 
 Halation renders flowing color fields behind physically based glass and screen effects: reeded and frosted glass, crystal, rain on a window, liquid chrome, iridescent films, threads of light, halftone, moiré, contour lines and more. Tweak everything live, then export high-resolution stills (up to 16-bit PNG), bursts of frames or seamless-loop videos.
+
+**New: [Flowers (beta)](https://ar13x3.github.io/halation/flowers.html).** Design a 3D lily or lotus, turn it any way you like and send it to someone as a link with a short note. It opens full screen on their phone, blooms, and shows your note.
 
 It runs entirely in your browser on the GPU. Nothing to install, no account, and nothing you make is uploaded. The official site counts visits and a few anonymous actions with GoatCounter, without cookies; see [Privacy](docs/GUIDE.md#privacy).
 
@@ -82,6 +85,13 @@ Silk, light bands, mesh gradients, ribbons, threads of light that can pinch into
 - Copy to clipboard, burst capture as a .zip, and seamless-loop video (MP4/WebM)
 - Size presets for phones, desktops up to 5K, banners and A4 print
 
+**Flowers (beta)**: a separate mode for designing a 3D flower to send to someone.
+- Lilies (oriental, trumpet, tiger and asiatic) and the lotus (bowl, cup and open), with blooms, buds, stem, leaves and stamens, and petals that curl, ruffle, widen and lengthen
+- Natural, Pearl (holographic nacre with tiny jewel beads) and Veil (see-through petals with fine veins) materials, a soft studio light, backdrop colors and a cast shadow
+- Drag to turn the flower on any axis, pinch or scroll to zoom, and let it sway in a light breeze
+- Send it as a link with a note (to, message, from): it opens full screen, blooms, then shows the note. The note lives only in the link
+- Download PNGs for phones, squares and desktops, with or without the note
+
 **Workflow**: 41 built-in looks, a guided tutorial, searchable settings, Surprise me, undo/redo, saved looks with import/export, and share links that recreate a look exactly.
 
 **Runs on modest hardware**: performance modes (Auto, Eco, Balanced, Max) and dynamic resolution keep the preview smooth. Paused frames refine to full quality and exports render identically on any machine.
@@ -102,6 +112,8 @@ field ─▶ glass ─▶ screen ─▶ (streaks) ─▶ bloom ─▶ finish
 6. **Finish** applies spectral aberration, grading, vignette, grid, grain and dithering.
 
 All sizes are relative to the canvas height, so a 4× export looks exactly like the preview, only sharper. Exports render offscreen and stream into a built-in PNG encoder (which makes 16-bit output possible) using the browser's native compression.
+
+**Flowers** builds each flower from math rather than models: petals, leaves, stems and stamens are parametric surfaces and tubes generated in JavaScript (a few milliseconds per flower, so the bloom animation can rebuild them every frame). A small WebGL 2 renderer draws them in a studio whose light and backdrop move with the camera: a shadow map, multisampled antialiasing, two-sided petal shading with back-lit translucency, procedural veins, spots and pearl sheen, depth-sorted see-through petals, and a neutral tone curve that keeps whites white. Sway and flutter run in the vertex shader.
 
 Built with plain JavaScript and WebGL 2. No frameworks, no build step, no dependencies. See [CONTRIBUTING.md](CONTRIBUTING.md) for the project structure and how to add effects.
 
