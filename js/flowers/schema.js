@@ -11,6 +11,8 @@
 // alias  a second control for a key that already has one (skipped by
 //        defaults and sanitize): lotus blooms and buds use shorter sliders
 
+import { BACKDROP_STYLES, usesKey } from './backdrop.js';
+
 export const SPECIES = [
   { value: 'lily', label: 'Lily', icon: 'lily' },
   { value: 'lotus', label: 'Lotus', icon: 'lotus' },
@@ -50,6 +52,17 @@ export const NOTE_LIMITS = { to: 40, message: 300, from: 40 };
 
 export const MAX_LOTUS_BLOOMS = 3;
 export const MAX_LOTUS_BUDS = 2;
+
+// What the backdrop's three colors are called in each style: main, second, accent.
+const BG_LABELS = {
+  gradient: ['Top', 'Bottom'],
+  glow: ['Glow', 'Edges'],
+  solid: ['Color'],
+  spotlight: ['Light', 'Wall'],
+  bokeh: ['Top', 'Bottom', 'Lights'],
+  horizon: ['Sky', 'Below', 'Horizon'],
+};
+const backdropUses = (s, key) => usesKey(s.scene.backdrop, key);
 
 const lily = (s) => s.flower.species === 'lily';
 const lotus = (s) => s.flower.species === 'lotus';
@@ -99,8 +112,18 @@ export const PARAMS = [
   { key: 'style.sparkle', label: 'Sparkle', type: 'range', min: 0, max: 1, step: 0.01, def: 0.45, group: 'Pearl', show: pearl, hint: 'Tiny glinting gems on the petals', tags: 'glitter gems dew diamonds twinkle' },
 
   // ── Scene ─────────────────────────────────────────────────────────────────
-  { key: 'scene.bgTop', label: 'Top', type: 'color', def: '#efe9ee', group: 'Backdrop', hint: 'Backdrop color at the top', tags: 'background wall gradient' },
-  { key: 'scene.bgBottom', label: 'Bottom', type: 'color', def: '#dacfd8', group: 'Backdrop', hint: 'Backdrop color at the bottom', tags: 'background wall gradient' },
+  // The backdrop's colors and sliders take their names from its style.
+  { key: 'scene.backdrop', label: 'Style', type: 'chips', options: BACKDROP_STYLES, def: 'gradient', group: 'Backdrop', hint: 'The kind of backdrop behind the flower', tags: 'background wall style glow spotlight bokeh horizon solid gradient' },
+  { key: 'scene.bgTop', label: (s) => BG_LABELS[s.scene.backdrop]?.[0] ?? 'Top', type: 'color', def: '#efe9ee', group: 'Backdrop', hint: 'The backdrop’s main color: the top of a gradient, a glow, a pool of light or the sky', tags: 'background wall gradient glow sky light' },
+  { key: 'scene.bgBottom', label: (s) => BG_LABELS[s.scene.backdrop]?.[1] ?? 'Bottom', type: 'color', def: '#dacfd8', group: 'Backdrop', show: (s) => backdropUses(s, 'bgBottom'), hint: 'The backdrop’s second color: the bottom of a gradient, the edges, the wall or the ground', tags: 'background wall gradient edges' },
+  { key: 'scene.bgAccent', label: (s) => BG_LABELS[s.scene.backdrop]?.[2] ?? 'Accent', type: 'color', def: '#fff4e0', group: 'Backdrop', show: (s) => backdropUses(s, 'bgAccent'), hint: 'The color of the lights, or of the glow along the horizon', tags: 'background lights bokeh horizon band accent' },
+  { key: 'scene.bgAngle', label: 'Angle', type: 'range', min: -180, max: 180, step: 1, def: 0, unit: '°', group: 'Backdrop', show: (s) => backdropUses(s, 'bgAngle'), hint: 'Turns the gradient. At 0° the top color is at the top', tags: 'gradient direction rotate tilt' },
+  { key: 'scene.glowSize', label: (s) => (s.scene.backdrop === 'horizon' ? 'Width' : 'Size'), type: 'range', min: 0.2, max: 2, step: 0.01, def: 1, group: 'Backdrop', show: (s) => backdropUses(s, 'glowSize'), hint: 'How far the light spreads, or how wide the glow along the horizon is', tags: 'radius spread glow spotlight band' },
+  { key: 'scene.glowX', label: 'Center X', type: 'range', min: -1, max: 1, step: 0.01, def: 0, group: 'Backdrop', show: (s) => backdropUses(s, 'glowX'), hint: 'Moves the light left or right of the flower', tags: 'offset position left right' },
+  { key: 'scene.glowY', label: (s) => (s.scene.backdrop === 'horizon' ? 'Height' : 'Center Y'), type: 'range', min: -1, max: 1, step: 0.01, def: 0, group: 'Backdrop', show: (s) => backdropUses(s, 'glowY'), hint: 'Moves the light, or the horizon, up or down', tags: 'offset position up down horizon height' },
+  { key: 'scene.bokehAmount', label: 'Amount', type: 'range', min: 0, max: 1, step: 0.01, def: 0.5, group: 'Backdrop', show: (s) => backdropUses(s, 'bokehAmount'), hint: 'How many out-of-focus lights float behind the flower', tags: 'bokeh lights count density' },
+  { key: 'scene.bokehSize', label: 'Size', type: 'range', min: 0, max: 1, step: 0.01, def: 0.5, group: 'Backdrop', show: (s) => backdropUses(s, 'bokehSize'), hint: 'How large the out-of-focus lights are', tags: 'bokeh lights radius blur' },
+  { key: 'scene.texture', label: 'Texture', type: 'range', min: 0, max: 1, step: 0.01, def: 0, group: 'Backdrop', hint: 'A fine paper grain on the backdrop', tags: 'grain paper noise linen' },
   { key: 'scene.shadow', label: 'Shadow', type: 'range', min: 0, max: 1, step: 0.01, def: 0.5, group: 'Backdrop', hint: 'The shadow the flower casts on the wall behind it', tags: 'wall cast dark' },
   { key: 'scene.softness', label: 'Softness', type: 'range', min: 0, max: 1, step: 0.01, def: 0.6, group: 'Backdrop', show: (s) => s.scene.shadow > 0, hint: 'From a crisp shadow to a soft, diffused one', tags: 'blur shadow diffuse' },
   { key: 'scene.lightAngle', label: 'Direction', type: 'range', min: -180, max: 180, step: 1, def: 135, unit: '°', group: 'Light', hint: 'Where the light comes from, around the screen. 135° is the upper left', tags: 'angle sun key light rotate' },
