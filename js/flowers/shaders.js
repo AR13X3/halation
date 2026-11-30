@@ -351,6 +351,58 @@ float veinNet(vec2 p, float cell, float px) {
   return aaLine(e, 0.00042, px) * smoothstep(4.0 * px, 9.0 * px, cell);
 }
 
+// The same net as living tissue grows it: the cells are warped so their walls
+// curve, and each wall has its own weight. p and the cell size are in model
+// units, stretched along the blade by the caller; w is the half-width.
+float veinNetOrganic(vec2 p, float cell, float w, float px) {
+  vec2 q = p / cell;
+  q += 0.34 * vec2(gnoise(q * 0.42 + 3.1), gnoise(q * 0.42 + 17.3));
+  vec2 i = floor(q), f = fract(q);
+  float d1 = 8.0, d2 = 8.0;
+  vec2 c1 = vec2(0.0), c2 = vec2(0.0);
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(float(x), float(y));
+      vec2 c = i + g;
+      float d = length(g + hash22(c) - f);
+      if (d < d1) { d2 = d1; c2 = c1; d1 = d; c1 = c; } else if (d < d2) { d2 = d; c2 = c; }
+    }
+  }
+  float e = (d2 - d1) * 0.5 * cell;
+  float weight = mix(0.55, 1.25, hash12(c1 + c2 * 1.7));   // the same along a wall, from either side
+  return aaLine(e, w * weight, px) * smoothstep(4.0 * px, 9.0 * px, cell);
+}
+
+// Between parallel veins (vc: position across them, in veins): a fainter vein
+// halfway between each pair (the cross-veins come from the net).
+float veinsBetween(float vc, float spacing, float px) {
+  float d = abs(fract(vc) - 0.5) * spacing;
+  float w2 = 0.00042;
+  return aaLine(d, w2, px) * smoothstep(2.5 * px + 3.0 * w2, 6.0 * px + 6.0 * w2, spacing * 0.5) * 0.7;
+}
+
+// Spots on natural petals: raised papillae near the throat with irregular
+// outlines, larger toward the heart. Returns (coverage, slope across, along).
+vec3 spotsRaised(vec2 bp, float v, float au, float rnd, float px) {
+  float region = smoothstep(0.05, 0.13, v) * (1.0 - smoothstep(0.22, 0.62, v)) * (1.0 - smoothstep(0.45, 0.92, au));
+  float cell = 0.0145;
+  vec2 q = vec2(bp.x, bp.y * 0.62) / cell;
+  vec2 i = floor(q), f = fract(q) - 0.5;
+  vec4 h = hash42(i + rnd * 37.0);
+  float present = step(h.x, region * mix(0.3, 1.0, u_spots));
+  if (present < 0.5) return vec3(0.0);
+  vec2 o = f - (h.yz - 0.5) * 0.4;
+  o.y *= 0.62;  // undo the stretch: round in cell units, elongated on the petal
+  float r = mix(0.12, 0.28, h.w * h.w) * mix(0.65, 1.0, u_spots) * mix(1.15, 0.8, smoothstep(0.1, 0.45, v));
+  // the outline wobbles: no two spots quite the same shape
+  r *= 1.0 + 0.2 * gnoise(o / r * 1.2 + h.yz * 31.0) + 0.08 * gnoise(o / r * 3.1 - h.zy * 17.0);
+  float d = length(o) / r;
+  float cov = aaLine(length(o) * cell, r * cell, px);
+  // a low dome: the light catches one side of it
+  vec2 g = -o / r * 0.45 * (1.0 - smoothstep(0.7, 1.15, d)) * smoothstep(1.0 * px, 3.0 * px, r * cell);
+  return vec3(cov, g);
+}
+
 // Spots on the inner surface near the throat, a little elongated along the
 // tepal, thinning out toward the middle and the margins.
 float spotsAt(vec2 bp, float v, float au, float rnd, float px) {
@@ -419,9 +471,25 @@ void main() {
   // band-limited), tilting the normal along tA / tB
   float vein = 0.0, mid = 0.0;
   vec2 slope = vec2(0.0);
+  // vc: position across the main veins (in veins, a vein at each whole
+  // number): margins and the throat run out a little along each vein.
+  // fineV: the finest order of veins (veil), drawn fainter than the rest.
+  float vc = 0.0, fineV = 0.0;
+  // the net between the veins, set up per pattern and drawn once below
+  vec2 netP = vec2(0.0);
+  float netCell = 1.0, netW = 0.0, netK = 0.0;
   if (pattern == 0) {
     vec3 vm = veinsParallel(u, v, hw, len, rnd, px);
     vein = vm.x; mid = vm.y; slope.x = vm.z;
+#if MATERIAL != 1
+    float nv = clamp(floor(len * 16.0), 6.0, 13.0);
+    vc = (u + 0.022 * sin(v * 9.0 + rnd * 40.0) * (1.0 - au) * v) * nv;
+#if MATERIAL == 2
+    float ends = smoothstep(0.04, 0.2, v) * (1.0 - smoothstep(0.78, 0.97, v));
+    fineV = veinsBetween(vc, hw / nv, px) * ends;
+    netP = vec2(vc * hw / nv, arc * 0.4 + rnd); netCell = hw / nv * 0.9; netW = 0.00028; netK = 0.8 * ends;
+#endif
+#endif
   } else if (pattern == 1) {
     float n0 = 11.0;
     float uw = u + (0.03 * sin(v * 6.0 + rnd * 30.0) + 0.012 * sin(v * 17.0 + u * 4.0)) * (1.0 - u * u);
@@ -430,8 +498,17 @@ void main() {
     vein = max(vein, prim);
     mid = prim * (1.0 - smoothstep(0.5, 1.5, abs(uw) * n0 * 0.5));
     slope.x = 0.1 * sin(TAU * c) * smoothstep(3.0 * px, 8.0 * px, cellW) * smoothstep(0.03, 0.2, v);
+    vc = c - 0.5;
 #if !LOW
+#if MATERIAL == 1
     vein = max(vein, veinNet(vec2(bp.x, bp.y * 0.55), 0.018, px) * 0.6 * smoothstep(0.08, 0.3, v));
+#endif
+#endif
+    netP = vec2(bp.x, bp.y * 0.55) + rnd;
+#if MATERIAL == 2
+    netCell = 0.011; netW = 0.0003; netK = smoothstep(0.06, 0.25, v);
+#else
+    netCell = 0.016; netW = 0.00042; netK = 0.6 * smoothstep(0.08, 0.3, v);
 #endif
   } else {
     float n0 = 21.0;
@@ -443,10 +520,29 @@ void main() {
     float th = u * PI;
     slope = vec2(-sin(th), cos(th)) * 0.035 * sin(TAU * c) * smoothstep(3.0 * px, 8.0 * px, cellW);
 #if !LOW
+#if MATERIAL == 1
     vein = max(vein, veinNet(bp, 0.028, px) * 0.55 * smoothstep(0.1, 0.35, v));
 #endif
+#endif
+    netP = bp + rnd;
+#if MATERIAL == 2
+    netCell = 0.016; netW = 0.0004; netK = smoothstep(0.08, 0.3, v);
+#else
+    netCell = 0.028; netW = 0.00042; netK = 0.55 * smoothstep(0.1, 0.35, v);
+#endif
   }
+#if MATERIAL != 1 && !LOW
+  if (netK > 0.0) {
+    float net = veinNetOrganic(netP, netCell, netW, px) * netK;
+#if MATERIAL == 2
+    fineV = max(fineV, net);
+#else
+    vein = max(vein, net);
+#endif
+  }
+#endif
   vein *= sat(u_veins * 1.4);
+  fineV *= sat(u_veins * 1.4);
   slope *= u_veins;
 
   // distance to the outline (model units): margins, and the rim of round leaves
@@ -456,9 +552,27 @@ void main() {
                 : pattern == 1 ? sat(v * 0.82 + au * au * v * 0.3)
                 : max(au, smoothstep(0.55, 1.0, v));
   float band = mix(0.12, 0.7, u_edgeTint);
+#if MATERIAL == 1
   float edgeGrad = smoothstep(1.0 - band, 1.0, tipness);
-
   float spot = (!leaf && inner && u_spots > 0.0) ? spotsAt(bp, v, au, rnd, px) * step(0.15, open) : 0.0;
+#else
+  // A clean boundary where the margin colour begins, as on a real petal: it
+  // runs out a little along each vein and wanders gently, so it reads as
+  // grown, not airbrushed. Lotus colour still deepens softly toward the tip.
+  if (pattern == 0) tipness = 1.0 - (1.0 - au) * (1.0 - smoothstep(0.6, 1.0, v));
+  float streak = pattern == 2 ? 0.0 : pow(0.5 + 0.5 * cos(TAU * vc), 4.0);
+  float wander = gnoise(vec2(vc * 0.55 + rnd * 11.0, v * 4.0));
+  float b0 = 1.0 - band * 0.55 * (1.0 - 0.25 * streak - 0.25 * wander);
+  float tw = pattern == 0 ? band * 0.09 : band * 0.4;
+  tw = max(tw, fwidth(tipness) * 0.75);
+  float edgeGrad = smoothstep(b0 - tw, b0 + tw, tipness);
+  float spot = 0.0;
+  if (!leaf && inner && u_spots > 0.0 && open > 0.15) {
+    vec3 sr = spotsRaised(bp, v, au, rnd, px);
+    spot = sr.x;
+    slope += sr.yz;
+  }
+#endif
 
 #if MATERIAL == 1
   // Nacre: slow fields vary the foil's colour and decide where it rests;
@@ -487,19 +601,33 @@ void main() {
   // ── colour ──
   vec3 body = leaf ? u_leaf : u_petal;
   float starLen = mix(0.24, 0.46, exp(-au * au * 9.0));       // the throat runs further along the midrib
+#if MATERIAL == 0
+  // The throat colour fills a star round the heart and runs out along the
+  // veins, the way nectar guides do, fading over a short distance.
+  float tf = (pattern == 0 ? 0.3 * streak : 0.0) + 0.12 * wander;
+  float throatM = 1.0 - smoothstep(starLen * (0.45 + tf), starLen * (0.95 + tf), v);
+  if (!inner && !leaf) throatM *= 0.35;   // seen from outside, only a hint shows through
+#else
   float throatM = 1.0 - smoothstep(0.0, starLen, v);
   throatM *= throatM * (3.0 - 2.0 * throatM);
+#endif
   vec3 throatC = leaf ? u_leaf * vec3(1.12, 1.18, 0.82) + 0.01 : u_throat;
   vec3 col = mix(body, throatC, throatM * (leaf ? 0.5 : 1.0));
 
   if (!leaf) {
+#if MATERIAL != 2
     col = mix(col, u_edge, edgeGrad * sat(u_edgeTint * 1.6));
+#endif
     // young buds are greener toward the base
     col = mix(col, u_stem * 1.4 + 0.02, (1.0 - smoothstep(0.0, 0.7, v)) * (1.0 - smoothstep(0.05, 0.4, open)) * 0.55);
     if (!inner) {
       // the outer surface is a little paler, with a greenish midrib near the base
       col = mix(col, vec3(luma(col)), 0.12) * 1.02;
       col = mix(col, u_stem * 1.5 + 0.03, mid * (1.0 - smoothstep(0.05, 0.5, v)) * 0.35);
+#if MATERIAL == 0
+      // and a fresh green flush where the tepal leaves the stalk
+      col = mix(col, mix(col, u_stem * 1.6 + 0.04, 0.6), (1.0 - smoothstep(0.0, 0.12, v)) * 0.6);
+#endif
     }
   } else if (!inner) {
     col = mix(col, vec3(luma(col)), 0.25) * 1.15 + 0.01;  // leaf undersides are paler
@@ -517,28 +645,55 @@ void main() {
   vec3 R = reflect(-V, N);
 
 #if MATERIAL == 2
-  // ── veil: see-through tissue, strong veins and margins in the edge colour ──
-  vec3 tissue = mix(col, u_edge, edgeGrad * sat(0.35 + u_edgeTint * 0.9));
-  tissue = mix(tissue, u_edge, vein * mix(0.55, 1.0, u_veins));
-  float margin = aaLine(dEdge, 0.0011 + 0.0008 * u_edgeTint, px * 1.2);
+  // ── veil: pale tissue you see through, lit from within; veins in three
+  // orders (main veins, their forks, the net between) and a fine, crisp
+  // margin, all in the edge colour ──
+  float mw = mix(0.0011, 0.0019, u_edgeTint);                 // half-width of the margin line
+  float margin = aaLine(dEdge, mw, px);
+  // a narrow flush of colour just inside it
+  float flush = exp(-max(dEdge - mw, 0.0) / mix(0.0028, 0.0085, u_edgeTint)) * (1.0 - margin);
+  // and a soft blush toward the tips, strongest on lotus petals
+  float tip = smoothstep(1.0 - band, 1.0, tipness) * mix(0.22, 0.8, u_edgeTint) * (pattern == 1 ? 1.0 : 0.55);
+  float veinMix = max(vein, fineV * 0.55);
+  float veinA = max(vein * mix(0.55, 0.95, u_veins), fineV * mix(0.22, 0.5, u_veins));
+
+  vec3 tissue = mix(col, vec3(luma(col)), 0.15);   // the body: pale, a little quieter than the petal colour
+  tissue = mix(tissue, u_edge, tip);
+  tissue = mix(tissue, u_edge, flush * 0.85);
+  tissue = mix(tissue, u_edge, veinMix);
   tissue = mix(tissue, u_edge, margin);
-  float sh = mix(1.0, vis, 0.5);
-  float a = mix(0.56, 0.24, u_translucency);
-  a = 1.0 - pow(1.0 - a, 1.0 / max(abs(dot(ng, V)), 0.18));  // a longer path through the tissue at grazing angles
-  a = max(a, edgeGrad * mix(0.3, 0.72, u_edgeTint));
-  a = max(a, vein * mix(0.45, 0.92, u_veins));
+  tissue = mix(tissue, u_spotColor, spot);
+
+  float a = mix(0.46, 0.18, u_translucency);
+  a = 1.0 - pow(1.0 - a, 1.0 / max(abs(dot(ng, V)), 0.25));  // a longer path through the tissue at grazing angles
+  a = max(a, tip * 0.85);
+  a = max(a, flush * mix(0.4, 0.8, u_edgeTint));
+  a = max(a, veinA);
   a = max(a, margin * 0.95);
   a = max(a, spot * 0.9);
-  tissue = mix(tissue, u_spotColor, spot);
+
+  float sh = mix(1.0, vis, 0.5);
   float diffuse = (abs(NdL) * 0.55 + 0.45) * sh;               // lit through from either side
   vec3 lit = tissue * (envBase(N) * u_ambient * 1.25 + u_keyI * 0.62 * diffuse);
   float rough = mix(0.42, 0.18, u_gloss);   // from dry tissue to a dewy sheen
   lit += (envBase(R) * u_ambient + envBox(R, rough) * sh) * fresnel(NdV, 0.03, rough) * mix(0.4, 1.1, u_gloss);
-  fragColor = vec4(finishLit(lit) * a, a);
+  // Light scattered inside the tissue: the body glows without hiding what is
+  // behind it. It shows most against a darker ground, as it would.
+  float bodyness = (1.0 - max(max(veinMix, margin), max(flush, spot)));
+  float glow = mix(0.04, 0.24, u_translucency) * (1.0 - 0.75 * luma(u_envWall)) * bodyness * (1.0 - a);
+  fragColor = vec4(finishLit(lit) * (a + glow), a);
 #else
+#if MATERIAL == 1
   if (spot > 0.0) col = mix(col, u_spotColor, spot);
   float veinShade = leaf ? 1.0 + vein * 0.28 * u_veins : 1.0 - vein * 0.16 * u_veins;
   col *= veinShade;
+#else
+  if (spot > 0.0) col = mix(col, u_spotColor, spot);
+  // Petal veins carry a little more pigment: a deeper, clearer shade of the
+  // colour they cross, never grey. Leaf veins are paler than the blade.
+  if (leaf) col *= 1.0 + vein * 0.28 * u_veins;
+  else col = mix(col, col * mix(vec3(1.0), col, 0.55) * 0.92, vein * mix(0.25, 0.7, u_veins));
+#endif
   // a little natural unevenness in the tissue
   col *= 1.0 + 0.05 * gnoise(bp * 9.0 + rnd * 13.0) + 0.03 * gnoise(bp * 31.0 - rnd * 7.0);
 
@@ -550,8 +705,12 @@ void main() {
   float sh = mix(1.0, vis, 0.6);
   vec3 shc = mix(mix(u_envWall * 1.15, albedo, 0.45) * 0.74, vec3(1.0), vis);
 #else
+  // In the shade of another petal the light that remains has come through
+  // it, so it takes the petal's colour; thin margins pass the most of it.
   float sh = mix(1.0, vis, 0.7);
-  vec3 shc = mix(mix(vec3(0.35), albedo, 0.6) * 0.62, vec3(1.0), vis);
+  float thinEdge = pattern == 2 ? 0.0 : smoothstep(0.6, 1.0, max(au, v * v));
+  vec3 through = albedo * mix(vec3(1.0), albedo, 0.5);
+  vec3 shc = mix(through * mix(0.6, 0.75, thinEdge) + mix(0.08, 0.16, thinEdge), vec3(1.0), vis);
 #endif
   float trans = u_translucency * (leaf ? 0.45 : 1.0);
   float thin = mix(0.8, 1.25, smoothstep(0.4, 1.0, au)) * (1.0 - vein * 0.25);
