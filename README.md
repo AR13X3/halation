@@ -7,7 +7,7 @@
 
 <h1 align="center">Halation</h1>
 
-<p align="center"><b>Design animated gradient backgrounds in your browser: textured glass, liquid surfaces and seamless video loops. Free and open source.</b></p>
+<p align="center"><b>Design animated gradient backgrounds in your browser (textured glass, liquid surfaces and seamless video loops), and 3D flowers and bouquets to send to someone. Free and open source.</b></p>
 
 <p align="center">
   <a href="https://ar13x3.github.io/halation/"><b>Open the app</b></a> ·
@@ -24,6 +24,8 @@ Halation renders flowing color fields behind physically based glass and screen e
 
 **New in 2.0: [Flowers](https://ar13x3.github.io/halation/flowers.html).** Design a 3D lily, lotus or rose, or a whole wrapped bouquet, turn it any way you like and send it to someone as a link with a short note. It opens full screen on their phone, blooms, and shows your note.
 
+[![Flowers made with Halation: a pink bouquet of roses and a lily, a red rose, pearl white lilies and a dozen red roses](assets/flowers-preview.jpg)](https://ar13x3.github.io/halation/flowers.html)
+
 It runs entirely in your browser on the GPU. Nothing to install, no account, and nothing you make is uploaded. The official site counts visits and a few anonymous actions with GoatCounter, without cookies; see [Privacy](docs/GUIDE.md#privacy).
 
 ## Screenshots
@@ -35,6 +37,8 @@ It runs entirely in your browser on the GPU. Nothing to install, no account, and
 | Surface | Export |
 | --- | --- |
 | ![Surface controls](assets/screenshots/surface.jpg) | ![Export controls](assets/screenshots/export.jpg) |
+
+![Flowers: a pink bouquet of garden roses and an oriental lily in layered paper, with the Flower tab open showing how many roses and lilies go in, the add-ons and the wrap](assets/screenshots/flowers.jpg)
 
 ## Quick start
 
@@ -85,9 +89,11 @@ Silk, light bands, mesh gradients, ribbons, threads of light that can pinch into
 - Copy to clipboard, burst capture as a .zip, and seamless-loop video (MP4/WebM)
 - Size presets for phones, desktops up to 5K, banners and A4 print
 
-**Flowers**: a separate mode for designing a 3D flower to send to someone.
+**Flowers**: a separate mode for designing a 3D flower or bouquet to send to someone.
 - Lilies (oriental, trumpet, tiger and asiatic), the lotus (bowl, cup and open) and the rose (classic, garden and wild), with blooms, buds, stem, leaves and stamens, and petals that curl, ruffle, widen and lengthen
-- Bouquets mixing roses, lilies and lotus with baby’s breath, eucalyptus, lavender and berries, wrapped in paper, sheer organza, mesh or lace with a ribbon
+- Bouquets mixing roses, lilies and lotus, each in its own colors, with baby’s breath, eucalyptus, lavender and berries tucked in between; the blooms settle tightly together without passing through each other
+- Wrapping as a florist's cone, layered sheets, a ribbon alone or loose stems, in two layers of paper, sheer organza, mesh or lace, tied with a ribbon and bow
+- Surprise me: a new flower of any kind, or a new bouquet from florist themes
 - Natural, Pearl (holographic nacre with tiny jewel beads) and Veil (see-through petals with fine veins) materials, a soft studio light and a cast shadow
 - Six backdrop styles (gradient at any angle, glow, solid, spotlight, out-of-focus bokeh lights and a glowing horizon) with an optional paper grain, and a one-tap library of 24 backdrops
 - Drag to turn the flower on any axis, pinch or scroll to zoom, and let it sway in a light breeze
@@ -115,7 +121,7 @@ field ─▶ glass ─▶ screen ─▶ (streaks) ─▶ bloom ─▶ finish
 
 All sizes are relative to the canvas height, so a 4× export looks exactly like the preview, only sharper. Exports render offscreen and stream into a built-in PNG encoder (which makes 16-bit output possible) using the browser's native compression.
 
-**Flowers** builds each flower from math rather than models: petals, leaves, stems and stamens are parametric surfaces and tubes generated in JavaScript (a few milliseconds per flower, so the bloom animation can rebuild them every frame). A small WebGL 2 renderer draws them in a studio whose light and backdrop move with the camera (glows, spotlights, bokeh and horizons are drawn procedurally around the flower, at a fixed cost per pixel): a shadow map, multisampled antialiasing, two-sided petal shading with back-lit translucency, procedural veins, spots and pearl sheen, depth-sorted see-through petals, and a neutral tone curve that keeps whites white. Sway and flutter run in the vertex shader.
+**Flowers** builds each flower from math rather than models: petals, leaves, stems and stamens are parametric surfaces and tubes generated in JavaScript (a few milliseconds per flower, so the bloom animation can rebuild them every frame). A small WebGL 2 renderer draws them in a studio whose light and backdrop move with the camera (glows, spotlights, bokeh and horizons are drawn procedurally around the flower, at a fixed cost per pixel): a shadow map, multisampled antialiasing, two-sided petal shading with back-lit translucency, procedural veins, spots and pearl sheen, depth-sorted see-through petals, and a neutral tone curve that keeps whites white. Sway and flutter run in the vertex shader. A bouquet's blooms are settled by a small physics pass: each bloom is sampled from its own mesh into spheres, pressed toward the middle and pushed apart wherever two would touch, and the wrapping keeps outside everything it holds. Each kind of flower draws in its own colors from a per-vertex palette, so a whole bouquet still renders in two draw calls.
 
 Built with plain JavaScript and WebGL 2. No frameworks, no build step, no dependencies. See [CONTRIBUTING.md](CONTRIBUTING.md) for the project structure and how to add effects.
 

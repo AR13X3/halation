@@ -240,16 +240,27 @@ Exports always render at full quality, independent of the performance mode. Very
 
 ## Flowers
 
-**Flowers** is a separate mode for designing a 3D flower and sending it to someone. Open it from **Flowers** in the top bar (on phones, from the **Help** menu), or go straight to [ar13x3.github.io/halation/flowers.html](https://ar13x3.github.io/halation/flowers.html). **Backgrounds** in its top bar brings you back.
+**Flowers** is a separate mode for designing a 3D flower or a whole bouquet and sending it to someone. Open it from **Flowers** in the top bar (on phones, from the **Help** menu), or go straight to [ar13x3.github.io/halation/flowers.html](https://ar13x3.github.io/halation/flowers.html). **Backgrounds** in its top bar brings you back.
 
-Start from one of the starter designs in the dock, then make it yours in the four tabs:
+Start from one of the starter designs in the dock, or press **Surprise me** (`R`) for a new one, then make it yours in the four tabs:
 
 | Tab | What it does |
 | --- | --- |
-| **Flower** | Lily (**Oriental**, **Trumpet**, **Tiger** or **Asiatic**) lotus (**Bowl**, **Cup** or **Open**) rose (**Classic**, **Garden** or **Wild**) or **Bouquet** (how many roses, lilies and lotus, the add-ons, and the **Wrap**); how many **Blooms** and **Buds**, how **Open** they are; petal **Curl**, **Ruffle**, **Width** and **Length**; how much **Stem** and how many **Leaves** show; **Stamens**; and **Variation** for a different natural arrangement. Picking a variety resets the petal shape to suit it. |
-| **Style** | The **Material**: **Natural**, **Pearl** (white nacre with holographic bands and tiny jewel beads) or **Veil** (see-through petals with fine veins and colored edges), with colors for the petal, center, edges and veins, spots, pollen, stem and leaves, and sliders for spots, veins, edge tint, translucency, gloss, iridescence and sparkle. |
+| **Flower** | **Lily** (**Oriental**, **Trumpet**, **Tiger** or **Asiatic**), **Lotus** (**Bowl**, **Cup** or **Open**), **Rose** (**Classic**, **Garden** or **Wild**) or **Bouquet** (see below); how many **Blooms** and **Buds**, how **Open** they are; petal **Curl**, **Ruffle**, **Width** and **Length**; how much **Stem** and how many **Leaves** show; **Stamens**; and **Variation** for a different natural arrangement. Picking a variety resets the petal shape to suit it. |
+| **Style** | The **Material**: **Natural**, **Pearl** (white nacre with holographic bands and tiny jewel beads) or **Veil** (see-through petals with fine veins and colored edges), with colors for the petal, center, edges and veins, spots, pollen, stem and leaves, and sliders for spots, veins, edge tint, translucency, gloss, iridescence and sparkle. A bouquet has colors for each kind of flower and add-on, and for its wrapping. |
 | **Scene** | The **Backdrop**: a library of ready backdrops, its **Style** and colors, and **Texture**; the **Shadow** the flower casts on it and its **Softness**; the light's **Direction** and **Height**, **Exposure** and **Vignette**. |
 | **Motion** | **Sway**, **Flutter** and **Breeze speed** for a gentle breeze, **Turn** to rotate the flower slowly, and **Bloom on open**, which plays the bloom when someone opens your link. |
+
+**Bouquets.** Pick **Bouquet** in the Flower tab, then:
+
+- **In the bouquet**: how many **Roses**, **Lilies** and **Lotus** go in, each with its own form or variety. A rose head is about two thirds the size of a lily or a lotus, as in a real bouquet.
+- **Add-ons**: **Baby’s breath** (clouds of tiny flowers that fill the gaps), **Eucalyptus** (round silver-green leaves rising from the back), **Lavender** and **Berries**. **Greenery** tucks rose leaves in around the edge.
+- **Wrap**: a florist’s **Cone**, **Layered** sheets fanning out from the waist, a **Ribbon** alone, or **Loose** stems.
+- **Stems** sets how long the handle is; **Open**, **Curl**, **Ruffle**, **Width** and **Length** apply to every bloom.
+
+In the Style tab, **Bouquet colors** has a petal, center and edge color for each kind of flower and a color for each add-on. **Wrapping** has an **Outer layer** and an **Inner layer**, each **Paper** (matte), **Sheer** (see-through organza), **Mesh** (a fine net) or **Lace**, with a color each, and the **Ribbon** color. The blooms settle tightly against each other without passing through, and the wrapping always stays outside them.
+
+**Surprise me** (in the top bar, or `R`) makes a new design: on a single flower, a new flower of any kind with its own colors and backdrop; on a bouquet, a new bouquet from a set of florist themes (red roses, blush, white and green, lilac, sunset and more). Your note and motion settings stay as they are, and **Undo** brings the last design back.
 
 **Backdrops.** Tap a tile in the library to use it (each one previews its style), or pick a **Style** and set its colors. The colors and sliders take their names from the style:
 
@@ -270,7 +281,7 @@ Start from one of the starter designs in the dock, then make it yours in the fou
 
 **Downloading it.** **Download** saves a PNG sized for a **Phone**, a **Square** post or a **Desktop**. Turn on **Add the message to the image** to place your note on it as a card.
 
-Your current flower is kept in your browser and comes back the next time you open Flowers. Undo and redo work as in the main app, `H` hides the interface and `F` goes full screen.
+Your current flower is kept in your browser and comes back the next time you open Flowers. Undo and redo work as in the main app, `R` is Surprise me, `1`–`9` load starters, `H` hides the interface and `F` goes full screen.
 
 Flowers doesn't share settings with the background tools, and it needs WebGL 2 like the rest of Halation.
 
