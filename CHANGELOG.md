@@ -2,13 +2,18 @@
 
 Notable changes to Halation. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-01
 
 ### Added
 
 - **Flowers: roses.** A third flower in three forms: **Classic** (a high, spiralled heart with outer petals rolling back to points), **Garden** (a full, cupped bloom of many petals) and **Wild** (five open petals around a crown of golden stamens). Roses grow on a thorny stem with side shoots for extra blooms and buds, sepals and a hip under each bloom, and compound leaves of serrated leaflets. They work with every material, backdrop and motion, unfold from a bud when a link is opened, and travel in short links like the other flowers.
 - **Flowers: bouquets.** Build a bouquet from roses, lilies and lotus blooms (each in its own form and colors), with **Baby’s breath**, **Eucalyptus**, **Lavender** and **Berries** tucked in between, and rose leaves round the edge. Wrap it in a florist’s **Cone**, **Layered** sheets, a **Ribbon** alone or leave it **Loose**; the wrapping has an outer and an inner layer, each matte **Paper**, **Sheer** organza, **Mesh** or **Lace**, in any color, tied with a ribbon and bow.
+- **Flowers: Surprise me** (top bar, or `R`): a new flower of any kind, or a new bouquet built from florist themes.
 - Starters: **Red Rose**, **Garden Rose**, **Dozen Red Roses** and **Blush Bouquet**.
+
+### Changed
+
+- **Flowers is out of beta.** It is now a full part of Halation alongside the animated backgrounds.
 
 ## [1.4.0] - 2026-12-01
 
@@ -116,6 +121,7 @@ First public release.
 - Settings search (`/`), which also lists settings hidden by the current look and the change that reveals them.
 - Performance modes (Auto, Eco, Balanced, Max) with dynamic resolution.
 
+[2.0.0]: https://github.com/AR13X3/halation/releases/tag/v2.0.0
 [1.4.0]: https://github.com/AR13X3/halation/releases/tag/v1.4.0
 [1.3.0]: https://github.com/AR13X3/halation/releases/tag/v1.3.0
 [1.2.0]: https://github.com/AR13X3/halation/releases/tag/v1.2.0

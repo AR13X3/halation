@@ -518,7 +518,7 @@ const setIcon = (sel, icon, label) => {
 setIcon('#btn-undo', ICONS.undo).onclick = () => store.undo();
 setIcon('#btn-redo', ICONS.redo).onclick = () => store.redo();
 $('#mode-backgrounds').innerHTML = `${ICONS.silk}<span class="mode-label">Backgrounds</span>`;
-$('#mode-flowers').innerHTML = `${FLOWER_ICONS.flower}<span class="mode-label">Flowers</span><span class="beta">Beta</span>`;
+$('#mode-flowers').innerHTML = `${FLOWER_ICONS.flower}<span class="mode-label">Flowers</span>`;
 setIcon('#btn-hide', ICONS.eye).onclick = () => toggleUI();
 setIcon('#btn-show', ICONS.eye).onclick = () => toggleUI();
 setIcon('#btn-edit', ICONS.sliders, 'Edit').onclick = () => setEditing(true);

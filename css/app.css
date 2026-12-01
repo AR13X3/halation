@@ -223,8 +223,8 @@ a.btn { text-decoration: none; }
 .brand img { display: block; }
 .brand-name { font: 600 14px var(--display); letter-spacing: -.01em; }
 .bar-sep { width: 1px; height: 18px; margin: 0 5px; background: var(--hair); flex: none; }
-/* Mode switch between the two parts of Halation: Backgrounds and Flowers
-   (beta). The current one is lit; the other is a plain link. */
+/* Mode switch between the two parts of Halation: Backgrounds and Flowers.
+   The current one is lit; the other is a plain link. */
 .mode-switch { display: flex; align-items: center; gap: 2px; flex: none; padding: 3px; border-radius: 14px; background: var(--well); }
 .mode {
   display: inline-flex;
@@ -243,18 +243,6 @@ a.btn { text-decoration: none; }
 .mode svg { width: 15px; height: 15px; }
 a.mode:hover { background: var(--wash); color: var(--text); }
 .mode[aria-current="page"] { background: var(--wash-3); color: var(--text); font-weight: 600; }
-.beta {
-  padding: 1px 5px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, .13);
-  color: var(--text-2);
-  font-size: 9px;
-  font-weight: 600;
-  line-height: 1.45;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-.menu .beta { margin-left: auto; }
 /* Below 1000px the switch leaves the bar, and Flowers moves into Help. */
 .menu .mode-item { display: none; }
 .look-title {

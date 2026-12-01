@@ -18,7 +18,7 @@ Everything you need to go from a blank canvas to a finished background. If you j
 12. [Motion and seamless loops](#motion-and-seamless-loops)
 13. [Exporting](#exporting)
 14. [Saving and sharing looks](#saving-and-sharing-looks)
-15. [Flowers (beta)](#flowers-beta)
+15. [Flowers](#flowers)
 16. [Performance modes](#performance-modes)
 17. [Recipes](#recipes)
 18. [Keyboard and mouse](#keyboard-and-mouse)
@@ -238,7 +238,7 @@ Exports always render at full quality, independent of the performance mode. Very
 - Your last session is restored automatically when you come back.
 - **Undo/redo** with `Ctrl/⌘ Z` and `Ctrl/⌘ Shift Z`.
 
-## Flowers (beta)
+## Flowers
 
 **Flowers** is a separate mode for designing a 3D flower and sending it to someone. Open it from **Flowers** in the top bar (on phones, from the **Help** menu), or go straight to [ar13x3.github.io/halation/flowers.html](https://ar13x3.github.io/halation/flowers.html). **Backgrounds** in its top bar brings you back.
 
@@ -272,7 +272,7 @@ Start from one of the starter designs in the dock, then make it yours in the fou
 
 Your current flower is kept in your browser and comes back the next time you open Flowers. Undo and redo work as in the main app, `H` hides the interface and `F` goes full screen.
 
-Flowers is a beta: it doesn't share settings with the background tools yet, and it needs WebGL 2 like the rest of Halation.
+Flowers doesn't share settings with the background tools, and it needs WebGL 2 like the rest of Halation.
 
 ## Performance modes
 

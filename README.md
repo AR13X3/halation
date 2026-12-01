@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://ar13x3.github.io/halation/"><b>Open the app</b></a> ·
-  <a href="https://ar13x3.github.io/halation/flowers.html">Flowers (beta)</a> ·
+  <a href="https://ar13x3.github.io/halation/flowers.html">Flowers</a> ·
   <a href="docs/GUIDE.md">User guide</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="#license">License</a> ·
@@ -22,7 +22,7 @@
 
 Halation renders flowing color fields behind physically based glass and screen effects: reeded and frosted glass, crystal, rain on a window, liquid chrome, iridescent films, threads of light, halftone, moiré, contour lines and more. Tweak everything live, then export high-resolution stills (up to 16-bit PNG), bursts of frames or seamless-loop videos.
 
-**New: [Flowers (beta)](https://ar13x3.github.io/halation/flowers.html).** Design a 3D lily, lotus or rose, or a whole wrapped bouquet, turn it any way you like and send it to someone as a link with a short note. It opens full screen on their phone, blooms, and shows your note.
+**New in 2.0: [Flowers](https://ar13x3.github.io/halation/flowers.html).** Design a 3D lily, lotus or rose, or a whole wrapped bouquet, turn it any way you like and send it to someone as a link with a short note. It opens full screen on their phone, blooms, and shows your note.
 
 It runs entirely in your browser on the GPU. Nothing to install, no account, and nothing you make is uploaded. The official site counts visits and a few anonymous actions with GoatCounter, without cookies; see [Privacy](docs/GUIDE.md#privacy).
 
@@ -85,7 +85,7 @@ Silk, light bands, mesh gradients, ribbons, threads of light that can pinch into
 - Copy to clipboard, burst capture as a .zip, and seamless-loop video (MP4/WebM)
 - Size presets for phones, desktops up to 5K, banners and A4 print
 
-**Flowers (beta)**: a separate mode for designing a 3D flower to send to someone.
+**Flowers**: a separate mode for designing a 3D flower to send to someone.
 - Lilies (oriental, trumpet, tiger and asiatic), the lotus (bowl, cup and open) and the rose (classic, garden and wild), with blooms, buds, stem, leaves and stamens, and petals that curl, ruffle, widen and lengthen
 - Bouquets mixing roses, lilies and lotus with baby’s breath, eucalyptus, lavender and berries, wrapped in paper, sheer organza, mesh or lace with a ribbon
 - Natural, Pearl (holographic nacre with tiny jewel beads) and Veil (see-through petals with fine veins) materials, a soft studio light and a cast shadow

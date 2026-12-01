@@ -1,6 +1,6 @@
 {
   "name": "halation",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "description": "Design animated gradient backgrounds in your browser: textured glass, liquid surfaces and seamless video loops. Free and open source.",
   "private": true,
   "type": "module",
