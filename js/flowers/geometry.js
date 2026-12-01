@@ -33,6 +33,7 @@ export class PartBuilder {
       kind: meta.kind,
       species: meta.species,
       pattern: meta.pattern ?? 0,
+      palette: meta.palette ?? 0,
       bloom: meta.bloom ?? -1,
       whorl: meta.whorl ?? 0,
       open: meta.open ?? 1,
@@ -487,6 +488,33 @@ export function writeDisc(pb, nu, nv, point, opts = {}) {
   const fp = opts.flutterPow ?? 1.5;
   writeMotion(pb, base, nu, nv, mo, (j) => Math.pow(j / (nv - 1), fp));
   emitGrid(pb, base, nu, nv, true, opts.frame || IDENTITY_FRAME);
+  return base;
+}
+
+/**
+ * An open sheet (wrapping paper): like writeDisc, but the first and last
+ * columns are free edges. point(u, v, out) writes local xyz for u ∈ [0, 1]
+ * across and v ∈ [0, 1] up the sheet.
+ */
+export function writeSheet(pb, nu, nv, point, opts = {}) {
+  const base = pb.grid(nu, nv);
+  const P = scratch(nu * nv);
+  const uv = pb.part.uv, sh = pb.part.shape, out = [0, 0, 0];
+  for (let j = 0; j < nv; j++) {
+    const v = j / (nv - 1);
+    for (let i = 0; i < nu; i++) {
+      const u = i / (nu - 1);
+      point(u, v, out);
+      const k = (j * nu + i) * 3;
+      P[k] = out[0]; P[k + 1] = out[1]; P[k + 2] = out[2];
+      const t = base + j * nu + i;
+      uv[t * 2] = u; uv[t * 2 + 1] = v;
+      sh[t * 4] = 0; sh[t * 4 + 1] = 1; sh[t * 4 + 2] = v; sh[t * 4 + 3] = 0;
+    }
+  }
+  const mo = opts.motion || { sway: 0, phase: 0, anchor: 0 };
+  writeMotion(pb, base, nu, nv, mo, () => 0);
+  emitGrid(pb, base, nu, nv, false, opts.frame || IDENTITY_FRAME);
   return base;
 }
 

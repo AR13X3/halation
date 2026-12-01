@@ -136,7 +136,38 @@ const FIELDS = [
   ['t', 'note.to', NOTE_LIMITS.to],
   ['t', 'note.message', NOTE_LIMITS.message],
   ['t', 'note.from', NOTE_LIMITS.from],
+  // 1.5: roses and bouquets. The species gets a new entry (the one above still reads old links).
+  ['e', 'flower.species', ['lily', 'lotus', 'rose', 'bouquet']],
+  ['e', 'flower.rose', ['classic', 'garden', 'wild']],
+  ['n', 'flower.roses', 0, 15, 1],
+  ['n', 'flower.lilies', 0, 7, 1],
+  ['n', 'flower.lotuses', 0, 3, 1],
+  ['n', 'flower.gypsophila', 0, 1, 0.01],
+  ['n', 'flower.eucalyptus', 0, 1, 0.01],
+  ['n', 'flower.lavender', 0, 1, 0.01],
+  ['n', 'flower.berries', 0, 1, 0.01],
+  ['e', 'flower.wrap', ['cone', 'layered', 'tied', 'none']],
+  ['c', 'style.rosePetal'],
+  ['c', 'style.roseCenter'],
+  ['c', 'style.roseEdge'],
+  ['c', 'style.lilyPetal'],
+  ['c', 'style.lilyCenter'],
+  ['c', 'style.lilyEdge'],
+  ['c', 'style.lotusPetal'],
+  ['c', 'style.lotusCenter'],
+  ['c', 'style.lotusEdge'],
+  ['c', 'style.gypsophila'],
+  ['c', 'style.eucalyptusColor'],
+  ['c', 'style.lavenderColor'],
+  ['c', 'style.berryColor'],
+  ['c', 'style.paper'],
+  ['c', 'style.ribbon'],
+  ['e', 'style.wrapOuter', ['matte', 'sheer', 'mesh', 'lace']],
+  ['e', 'style.wrapInner', ['matte', 'sheer', 'mesh', 'lace']],
+  ['c', 'style.paperInner'],
 ];
+// A setting listed again later is packed only there; earlier entries just read old links.
+const SUPERSEDED = new Set(FIELDS.map((f, i) => (FIELDS.findIndex((g, j) => j > i && g[1] === f[1]) > 0 ? i : -1)).filter((i) => i >= 0));
 const INDEX_BITS = 7;   // a field's place in FIELDS (up to 127)
 const BASE_BITS = 5;    // which base design a code builds on (up to 31)
 const bitsFor = (n) => Math.max(1, Math.ceil(Math.log2(n + 1)));   // bits to hold 0 … n
@@ -311,6 +342,7 @@ function packOn(design, defaults, baseIndex) {
   FIELDS.forEach((f, i) => {
     const [sec, key] = f[1].split('.');
     if (f[0] === 't') { if (note[key]) present.push([i, f, note[key]]); return; }
+    if (SUPERSEDED.has(i)) return;
     const n = packValue(f, design?.[sec]?.[key]);
     if (n === null || n === packValue(f, base[sec]?.[key] ?? defaults?.[sec]?.[key])) return;
     present.push([i, f, n]);

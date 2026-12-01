@@ -13,11 +13,12 @@ import { styleIndex, backdropTone } from './backdrop.js';
 const FOV = 28;          // field of view across the shorter side of the frame (degrees)
 const TILE = 1024;       // exports render in tiles of at most this size
 const MAX_EXPORT = 4096;
-const KINDS = { petal: 0, leaf: 1, stem: 2, filament: 3, anther: 4, pistil: 5, pod: 6 };
-const SPECIES = { lily: 0, lotus: 1 };
+const KINDS = { petal: 0, leaf: 1, stem: 2, filament: 3, anther: 4, pistil: 5, pod: 6, paper: 7, ribbon: 8, berry: 9 };
+const SPECIES = { lily: 0, lotus: 1, rose: 2 };
 const MATERIALS = ['natural', 'pearl', 'veil'];
+const WRAP_MATS = ['matte', 'sheer', 'mesh', 'lace'];
 // per-vertex attributes taken from each part, with their sizes; locations 5
-// and 6 carry the part's own fields (kind, pattern, rand, open / whorl, bloom, species)
+// and 6 carry the part's own fields (kind, pattern, rand, open / whorl, bloom, species, palette)
 const ATTRIBS = [['position', 3], ['normal', 3], ['uv', 2], ['motion', 4], ['shape', 4], ['info', 4], ['info2', 4]];
 
 // Light and environment levels, balanced for the neutral tone mapper.
@@ -285,11 +286,11 @@ export class FlowerRenderer {
       if (p.motion) A.motion.set(p.motion, v0 * 4); else A.motion.fill(0, v0 * 4, (v0 + n) * 4);
       if (p.shape) A.shape.set(p.shape, v0 * 4); else A.shape.fill(0, v0 * 4, (v0 + n) * 4);
       const kind = KINDS[p.kind] ?? 2, pattern = p.pattern ?? 0, rand = p.rand ?? 0, open = p.open ?? 1;
-      const whorl = p.whorl ?? 0, bloom = p.bloom ?? -1, species = SPECIES[p.species] ?? 0;
+      const whorl = p.whorl ?? 0, bloom = p.bloom ?? -1, species = SPECIES[p.species] ?? 0, palette = p.palette ?? 0;
       const I = A.info, I2 = A.info2;
       for (let o = v0 * 4, end = (v0 + n) * 4; o < end; o += 4) {
         I[o] = kind; I[o + 1] = pattern; I[o + 2] = rand; I[o + 3] = open;
-        I2[o] = whorl; I2[o + 1] = bloom; I2[o + 2] = species; I2[o + 3] = 0;
+        I2[o] = whorl; I2[o + 1] = bloom; I2[o + 2] = species; I2[o + 3] = palette;
       }
       if (full) {
         for (let j = 0; j < p.index.length; j++) index[i0 + j] = p.index[j] + v0;
@@ -474,10 +475,26 @@ export class FlowerRenderer {
     const pearl = material === 'pearl';
     // Pearl keeps the heart pale and luminous: blush filaments, a pale style
     // with a small taupe stigma, and a celadon-cream seed pod.
-    const filament = veil ? edge : pearl ? mix3(petal, throat, 0.35) : mix3(mix3(throat, petal, 0.5), mix3(white, stemC, 0.15), 0.45);
-    const pistil = veil ? edge : pearl ? mix3(petal, stemC, 0.15) : mix3(mix3(stemC, white, 0.55), petal, 0.25);
-    const stigma = veil ? scale3(edge, 0.7) : pearl ? mix3(scale3(anther, 0.5), [0.2, 0.15, 0.14], 0.7) : mix3(scale3(stemC, 0.9), scale3(anther, 0.6), 0.3);
-    const pod = veil ? mix3(edge, petal, 0.35) : pearl ? mix3(petal, hexToLinear('#dcd9a4'), 0.55) : mix3(hexToLinear('#d8d36c'), stemC, 0.15);
+    const heart = (petal, throat, edge, anther) => ({
+      filament: veil ? edge : pearl ? mix3(petal, throat, 0.35) : mix3(mix3(throat, petal, 0.5), mix3(white, stemC, 0.15), 0.45),
+      pistil: veil ? edge : pearl ? mix3(petal, stemC, 0.15) : mix3(mix3(stemC, white, 0.55), petal, 0.25),
+      stigma: veil ? scale3(edge, 0.7) : pearl ? mix3(scale3(anther, 0.5), [0.2, 0.15, 0.14], 0.7) : mix3(scale3(stemC, 0.9), scale3(anther, 0.6), 0.3),
+      pod: veil ? mix3(edge, petal, 0.35) : pearl ? mix3(petal, hexToLinear('#dcd9a4'), 0.55) : mix3(hexToLinear('#d8d36c'), stemC, 0.15),
+    });
+    // Palettes (see the shaders): 0 the flower's own; in a bouquet 1 roses,
+    // 2 lilies, 3 lotus, 4 baby's breath, 5 lavender, 6 berries, 7 eucalyptus.
+    const own = { petal, throat, edge, leaf: leafC, anther };
+    const kindPal = (k) => ({ ...own, petal: lin(style[`${k}Petal`], style.petal), throat: lin(style[`${k}Center`], style.throat), edge: lin(style[`${k}Edge`], style.edge) });
+    const gyp = lin(style.gypsophila, '#f6f4ee'), lav = lin(style.lavenderColor, '#8c74c4');
+    const pals = [
+      own, kindPal('rose'), kindPal('lily'), kindPal('lotus'),
+      { ...own, petal: gyp, throat: mix3(gyp, stemC, 0.3), edge: gyp },
+      { ...own, petal: lav, throat: lav, edge: lav, anther: lav },
+      { ...own, anther: lin(style.berryColor, '#b8283a') },
+      { ...own, leaf: lin(style.eucalyptusColor, '#8faaa0') },
+    ];
+    const flat = (pick) => new Float32Array(pals.flatMap(pick));
+    const hearts = pals.map((q) => heart(q.petal, q.throat, q.edge, q.anther));
 
     const hex = (v, fb) => hexToRgb(/^#[0-9a-f]{6}$/i.test(v || '') ? v : fb);
     const top = hex(sc.bgTop, '#efedf1'), bottom = hex(sc.bgBottom, '#dcd8de');
@@ -522,10 +539,14 @@ export class FlowerRenderer {
       u_tanHalf: [tanX, tanY],
       u_wallZ: -deepest + radius * 0.05,
       u_shadow: shadow,
-      u_petal: petal, u_throat: throat, u_edge: edge,
+      u_pal: flat((q) => [...q.petal, ...q.throat, ...q.edge]),
+      u_leafPal: flat((q) => q.leaf),
       u_spotColor: lin(style.spotColor, '#7a1f2c'),
-      u_leaf: leafC,
       u_stem: stemC,
+      u_paper: lin(style.paper, '#ece4d8'),
+      u_paper2: lin(style.paperInner, '#f8f5f0'),
+      u_paperMat: [WRAP_MATS.indexOf(style.wrapOuter), WRAP_MATS.indexOf(style.wrapInner)].map((i) => Math.max(0, i)),
+      u_ribbon: lin(style.ribbon, '#b8485f'),
       u_spots: unit(style.spots),
       u_veins: unit(style.veins, 0.4),
       u_edgeTint: unit(style.edgeTint),
@@ -533,7 +554,8 @@ export class FlowerRenderer {
       u_gloss: unit(style.gloss, 0.4),
       u_irid: unit(style.iridescence),
       u_sparkle: unit(style.sparkle),
-      u_filament: filament, u_anther: anther, u_pistil: pistil, u_stigma: stigma, u_pod: pod,
+      u_filamentPal: flat((q, i) => hearts[i].filament), u_antherPal: flat((q) => q.anther),
+      u_pistilPal: flat((q, i) => hearts[i].pistil), u_stigmaPal: flat((q, i) => hearts[i].stigma), u_podPal: flat((q, i) => hearts[i].pod),
       u_bodyGloss: unit(style.gloss, 0.4),
       u_zero: 0,
     };
@@ -673,7 +695,13 @@ export class FlowerRenderer {
     gl.bindVertexArray(g.vao);
     if (g.bodyCount) {
       this._prog.body().use().apply(U);
+      // see-through wrapping covers only some of each pixel's samples; the
+      // image keeps its alpha at 1
+      gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+      gl.colorMask(true, true, true, false);
       this._draw(0, g.bodyCount);
+      gl.colorMask(true, true, true, true);
+      gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       this._tris += g.bodyCount / 3;
     }
     if (g.bladeCount) {

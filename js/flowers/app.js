@@ -13,6 +13,7 @@ import { DEFAULTS, viewQuat } from './schema.js';
 import { STARTERS, applyVariety, applyMaterial, varietyShape, materialStyle, describe } from './presets.js';
 import { backdropColorAt, backdropLuminance, toHex } from './backdrop.js';
 import { createViewControl } from './view.js';
+import { surpriseDesign } from './surprise.js';
 import { buildFlowerPanel, buildStarterDock, FLOWER_ICONS } from './panel.js';
 import { fromQuat, multiply, axisRotation, quatMultiply, quatAxisAngle, quatNormalize, clamp, smoothstep } from './math.js';
 import { toast } from '../ui/controls.js';
@@ -130,7 +131,7 @@ let applying = false; // true while a whole design is being put in place
 store.on((path) => {
   const s = store.state;
   // A new variety brings its shape, and its colors when the flower is natural.
-  if (path === 'flower.species' || path === 'flower.lily' || path === 'flower.lotus') applyVariety(s);
+  if (path === 'flower.species' || path === 'flower.lily' || path === 'flower.lotus' || path === 'flower.rose') applyVariety(s, path);
   if (path === 'style.material') applyMaterial(s, lastMaterial, veilMemo);
   lastMaterial = s.style.material;
   // Stopping the turn keeps the flower where it is.
@@ -460,6 +461,15 @@ function applyDesign(design, { name, edited = false, starterId = null } = {}) {
   queueSync();
 }
 
+/** Surprise me: a new single flower, or a new bouquet when one is open. */
+function surprise() {
+  if (gift) return;
+  closePops();
+  const { design, name } = surpriseDesign(store.state);
+  applyDesign(design, { name });
+  track(`flowers/surprise/${design.flower.species === 'bouquet' ? 'bouquet' : 'flower'}`);
+}
+
 function pickStarter(s) {
   // Keep the message: it belongs to the person, not the design.
   applyDesign({ ...s.design, note: store.state.note }, { name: s.name, starterId: s.id });
@@ -535,6 +545,7 @@ function setEditing(on) {
 // ── send and download ───────────────────────────────────────────────────────
 const sendBtn = setIcon('#btn-send', FLOWER_ICONS.send, 'Send');
 const downloadBtn = setIcon('#btn-download', ICONS.download, 'Download');
+setIcon('#btn-surprise', ICONS.dice, 'Surprise me').onclick = () => surprise();
 
 async function giftLink() {
   return buildLink(await encodeDesign(store.design(), DEFAULTS), 'gift');
@@ -701,6 +712,7 @@ window.addEventListener('keydown', (e) => {
       else app.requestFullscreen?.()?.catch?.(() => {});
       break;
     case '?': if (!gift) $('#help').showModal(); break;
+    case 'r': case 'R': surprise(); break;
     case '0': view.reset(); break;
     case '+': case '=': view.zoomBy(1.12); break;
     case '-': case '_': view.zoomBy(1 / 1.12); break;

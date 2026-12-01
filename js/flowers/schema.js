@@ -16,6 +16,8 @@ import { BACKDROP_STYLES, usesKey } from './backdrop.js';
 export const SPECIES = [
   { value: 'lily', label: 'Lily', icon: 'lily' },
   { value: 'lotus', label: 'Lotus', icon: 'lotus' },
+  { value: 'rose', label: 'Rose', icon: 'rose' },
+  { value: 'bouquet', label: 'Bouquet', icon: 'bouquet' },
 ];
 
 export const LILY_VARIETIES = [
@@ -29,6 +31,26 @@ export const LOTUS_FORMS = [
   { value: 'bowl', label: 'Bowl', icon: 'bowl' },
   { value: 'cup', label: 'Cup', icon: 'cup' },
   { value: 'open', label: 'Open', icon: 'openForm' },
+];
+
+export const ROSE_FORMS = [
+  { value: 'classic', label: 'Classic', icon: 'roseClassic' },
+  { value: 'garden', label: 'Garden', icon: 'roseGarden' },
+  { value: 'wild', label: 'Wild', icon: 'roseWild' },
+];
+
+export const WRAPS = [
+  { value: 'cone', label: 'Cone', icon: 'wrapCone' },
+  { value: 'layered', label: 'Layered', icon: 'wrapLayered' },
+  { value: 'tied', label: 'Ribbon', icon: 'wrapTied' },
+  { value: 'none', label: 'Loose', icon: 'wrapNone' },
+];
+
+export const WRAP_MATERIALS = [
+  { value: 'matte', label: 'Paper', icon: 'wmMatte' },
+  { value: 'sheer', label: 'Sheer', icon: 'wmSheer' },
+  { value: 'mesh', label: 'Mesh', icon: 'wmMesh' },
+  { value: 'lace', label: 'Lace', icon: 'wmLace' },
 ];
 
 export const MATERIALS = [
@@ -50,6 +72,7 @@ export const DESIGN_SECTIONS = ['flower', 'style', 'scene', 'motion', 'view', 'n
 // Message limits (characters, counted as the reader sees them).
 export const NOTE_LIMITS = { to: 40, message: 300, from: 40 };
 
+// Lotus and rose blooms each get their own stalk or shoot, so fewer fit.
 export const MAX_LOTUS_BLOOMS = 3;
 export const MAX_LOTUS_BUDS = 2;
 
@@ -66,20 +89,41 @@ const backdropUses = (s, key) => usesKey(s.scene.backdrop, key);
 
 const lily = (s) => s.flower.species === 'lily';
 const lotus = (s) => s.flower.species === 'lotus';
+const rose = (s) => s.flower.species === 'rose';
+const bouquet = (s) => s.flower.species === 'bouquet';
+const fewer = (s) => lotus(s) || rose(s);
+const single = (s) => !bouquet(s);
+const has = (k) => (s) => bouquet(s) && s.flower[k] > 0;
+const wrapped = (s) => bouquet(s) && (s.flower.wrap === 'cone' || s.flower.wrap === 'layered');
+const ribboned = (s) => bouquet(s) && s.flower.wrap !== 'none';
 const pearl = (s) => s.style.material === 'pearl';
 // Lily leaves grow on the stem below the blooms; lotus leaves rise on their own.
 const hasLeafRoom = (s) => lotus(s) || s.flower.stem > 0;
 
 export const PARAMS = [
   // ── Flower ────────────────────────────────────────────────────────────────
-  { key: 'flower.species', label: 'Flower', type: 'chips', options: SPECIES, def: 'lily', tags: 'species kind type lily lotus' },
+  { key: 'flower.species', label: 'Flower', type: 'chips', options: SPECIES, def: 'lily', tags: 'species kind type lily lotus rose bouquet' },
   { key: 'flower.lily', label: 'Variety', type: 'chips', options: LILY_VARIETIES, def: 'oriental', show: lily, hint: 'Each variety brings its own shape and natural colors', tags: 'variety kind stargazer regale turk' },
   { key: 'flower.lotus', label: 'Form', type: 'chips', options: LOTUS_FORMS, def: 'bowl', show: lotus, hint: 'How the petals gather: a deep bowl, a half-open cup or an open star', tags: 'form shape' },
+  { key: 'flower.rose', label: 'Form', type: 'chips', options: ROSE_FORMS, def: 'classic', show: rose, hint: 'A high-centered classic rose, a full cupped garden rose, or a single wild rose', tags: 'form shape hybrid tea garden wild single' },
+
+  // a bouquet: how many of each flower (in its own form), the add-ons and the wrap
+  { key: 'flower.roses', label: 'Roses', type: 'int', min: 0, max: 12, step: 1, def: 7, group: 'In the bouquet', show: bouquet, hint: 'How many roses', tags: 'count rose bouquet mix' },
+  { key: 'flower.rose', alias: true, label: 'Rose form', type: 'chips', options: ROSE_FORMS, def: 'classic', group: 'In the bouquet', show: has('roses'), hint: 'The form of the roses', tags: 'form rose' },
+  { key: 'flower.lilies', label: 'Lilies', type: 'int', min: 0, max: 6, step: 1, def: 2, group: 'In the bouquet', show: bouquet, hint: 'How many lilies', tags: 'count lily bouquet mix' },
+  { key: 'flower.lily', alias: true, label: 'Lily variety', type: 'chips', options: LILY_VARIETIES, def: 'oriental', group: 'In the bouquet', show: has('lilies'), hint: 'The variety of the lilies', tags: 'variety lily' },
+  { key: 'flower.lotuses', label: 'Lotus', type: 'int', min: 0, max: 3, step: 1, def: 0, group: 'In the bouquet', show: bouquet, hint: 'How many lotus blooms', tags: 'count lotus bouquet mix' },
+  { key: 'flower.lotus', alias: true, label: 'Lotus form', type: 'chips', options: LOTUS_FORMS, def: 'bowl', group: 'In the bouquet', show: has('lotuses'), hint: 'The form of the lotus blooms', tags: 'form lotus' },
+  { key: 'flower.gypsophila', label: 'Baby’s breath', type: 'range', min: 0, max: 1, step: 0.01, def: 0.5, group: 'Add-ons', show: bouquet, hint: 'Clouds of tiny white flowers between the blooms', tags: 'gypsophila filler white tiny' },
+  { key: 'flower.eucalyptus', label: 'Eucalyptus', type: 'range', min: 0, max: 1, step: 0.01, def: 0.4, group: 'Add-ons', show: bouquet, hint: 'Sprays of round silver-green leaves', tags: 'greenery foliage leaves silver' },
+  { key: 'flower.lavender', label: 'Lavender', type: 'range', min: 0, max: 1, step: 0.01, def: 0, group: 'Add-ons', show: bouquet, hint: 'Slender purple spikes', tags: 'purple spikes scent' },
+  { key: 'flower.berries', label: 'Berries', type: 'range', min: 0, max: 1, step: 0.01, def: 0, group: 'Add-ons', show: bouquet, hint: 'Clusters of glossy berries', tags: 'hypericum fruit red' },
+  { key: 'flower.wrap', label: 'Wrap', type: 'chips', options: WRAPS, def: 'cone', group: 'Wrap', show: bouquet, hint: 'A paper cone, layered paper, a ribbon alone, or loose stems', tags: 'paper ribbon wrapping hand tied' },
 
   { key: 'flower.blooms', label: 'Blooms', type: 'int', min: 1, max: 5, step: 1, def: 3, group: 'Blooms', show: lily, hint: 'Open flowers on the stem', tags: 'count flowers heads number' },
-  { key: 'flower.blooms', alias: true, label: 'Blooms', type: 'int', min: 1, max: MAX_LOTUS_BLOOMS, step: 1, def: 1, group: 'Blooms', show: lotus, hint: 'Open flowers, each on its own stem', tags: 'count flowers heads number' },
+  { key: 'flower.blooms', alias: true, label: 'Blooms', type: 'int', min: 1, max: MAX_LOTUS_BLOOMS, step: 1, def: 1, group: 'Blooms', show: fewer, hint: 'Open flowers, each on its own stem', tags: 'count flowers heads number' },
   { key: 'flower.buds', label: 'Buds', type: 'int', min: 0, max: 3, step: 1, def: 2, group: 'Blooms', show: lily, hint: 'Closed buds waiting to open', tags: 'count closed' },
-  { key: 'flower.buds', alias: true, label: 'Buds', type: 'int', min: 0, max: MAX_LOTUS_BUDS, step: 1, def: 1, group: 'Blooms', show: lotus, hint: 'Closed buds, each on its own stem', tags: 'count closed' },
+  { key: 'flower.buds', alias: true, label: 'Buds', type: 'int', min: 0, max: MAX_LOTUS_BUDS, step: 1, def: 1, group: 'Blooms', show: fewer, hint: 'Closed buds, each on its own stem', tags: 'count closed' },
   { key: 'flower.open', label: 'Open', type: 'range', min: 0, max: 1, step: 0.01, def: 0.96, group: 'Blooms', hint: 'How far the blooms have opened', tags: 'bloom closed bud unfold' },
 
   { key: 'flower.curl', label: 'Curl', type: 'range', min: 0, max: 1, step: 0.01, def: 0.46, group: 'Petals', hint: 'How far the petal tips roll back', tags: 'recurve roll back reflex' },
@@ -87,21 +131,41 @@ export const PARAMS = [
   { key: 'flower.width', label: 'Width', type: 'range', min: 0.6, max: 1.4, step: 0.01, def: 1.04, group: 'Petals', hint: 'Petal width', tags: 'wide narrow broad petal size' },
   { key: 'flower.length', label: 'Length', type: 'range', min: 0.7, max: 1.3, step: 0.01, def: 1, group: 'Petals', hint: 'Petal length', tags: 'long short petal size' },
 
-  { key: 'flower.stem', label: 'Stem', type: 'range', min: 0, max: 1, step: 0.01, def: 0.6, group: 'Plant', hint: 'How much stem shows. At 0 you see the blooms alone', tags: 'stalk height tall' },
-  { key: 'flower.leaves', label: 'Leaves', type: 'range', min: 0, max: 1, step: 0.01, def: 0.55, group: 'Plant', show: hasLeafRoom, hint: 'How many leaves the stem carries below the blooms', tags: 'foliage green pad' },
+  { key: 'flower.stem', label: (s) => (bouquet(s) ? 'Stems' : 'Stem'), type: 'range', min: 0, max: 1, step: 0.01, def: 0.6, group: 'Plant', hint: 'How much stem shows. At 0 you see the blooms alone', tags: 'stalk height tall' },
+  { key: 'flower.leaves', label: (s) => (bouquet(s) ? 'Greenery' : 'Leaves'), type: 'range', min: 0, max: 1, step: 0.01, def: 0.55, group: 'Plant', show: hasLeafRoom, hint: 'How many leaves the stem carries below the blooms (in a bouquet: rose leaves tucked in around the edge)', tags: 'foliage green pad' },
   { key: 'flower.stamens', label: 'Stamens', type: 'toggle', def: true, group: 'Plant', hint: 'The pollen-tipped threads at the heart of each bloom', tags: 'anthers pollen pistil center' },
   { key: 'flower.seed', label: 'Variation', type: 'seed', min: 0, max: 9999, step: 1, def: 2417, group: 'Plant', hint: 'Small natural differences between petals, blooms and leaves', tags: 'seed random natural' },
 
   // ── Style ─────────────────────────────────────────────────────────────────
   { key: 'style.material', label: 'Material', type: 'chips', options: MATERIALS, def: 'pearl', hint: 'Natural petals, pearly nacre, or a see-through veil', tags: 'finish look pearl veil natural iridescent transparent' },
 
-  { key: 'style.petal', label: 'Petal', type: 'color', def: '#f6f2f1', group: 'Colors', hint: 'The main color of the petals', tags: 'color body' },
-  { key: 'style.throat', label: 'Center', type: 'color', def: '#f6d3bd', group: 'Colors', hint: 'The color deep in the throat, where the petals start', tags: 'throat base heart inner' },
-  { key: 'style.edge', label: 'Edges and veins', type: 'color', def: '#f7eef6', group: 'Colors', hint: 'Petal margins, tips and veins', tags: 'margin tip vein outline' },
+  { key: 'style.petal', label: 'Petal', type: 'color', def: '#f6f2f1', group: 'Colors', show: single, hint: 'The main color of the petals', tags: 'color body' },
+  { key: 'style.throat', label: 'Center', type: 'color', def: '#f6d3bd', group: 'Colors', show: single, hint: 'The color deep in the throat, where the petals start', tags: 'throat base heart inner' },
+  { key: 'style.edge', label: 'Edges and veins', type: 'color', def: '#f7eef6', group: 'Colors', show: single, hint: 'Petal margins, tips and veins', tags: 'margin tip vein outline' },
   { key: 'style.spotColor', label: 'Spots', type: 'color', def: '#a8324f', group: 'Colors', show: (s) => s.style.spots > 0, hint: 'The freckles inside the petals', tags: 'freckles dots' },
   { key: 'style.anther', label: 'Pollen', type: 'color', def: '#cc5a2c', group: 'Colors', show: (s) => s.flower.stamens, hint: 'The anthers at the tips of the stamens', tags: 'anther stamen pollen' },
   { key: 'style.stemColor', label: 'Stem', type: 'color', def: '#86a274', group: 'Colors', hint: 'Stems and bud stalks', tags: 'stalk' },
   { key: 'style.leafColor', label: 'Leaves', type: 'color', def: '#76955f', group: 'Colors', show: (s) => s.flower.leaves > 0 && hasLeafRoom(s), hint: 'Leaf color', tags: 'foliage green pad' },
+
+  // a bouquet's own colors, kind by kind
+  { key: 'style.rosePetal', label: 'Roses', type: 'color', def: '#a8132f', group: 'Bouquet colors', show: has('roses'), hint: 'The roses’ petal color', tags: 'rose color petal' },
+  { key: 'style.roseCenter', label: 'Rose centers', type: 'color', def: '#7c0c22', group: 'Bouquet colors', show: has('roses'), hint: 'The color deep in each rose', tags: 'rose throat center' },
+  { key: 'style.roseEdge', label: 'Rose edges', type: 'color', def: '#c42343', group: 'Bouquet colors', show: has('roses'), hint: 'The roses’ margins and veins', tags: 'rose edge margin' },
+  { key: 'style.lilyPetal', label: 'Lilies', type: 'color', def: '#fbf9f3', group: 'Bouquet colors', show: has('lilies'), hint: 'The lilies’ petal color', tags: 'lily color petal' },
+  { key: 'style.lilyCenter', label: 'Lily centers', type: 'color', def: '#d6dc7c', group: 'Bouquet colors', show: has('lilies'), hint: 'The color in each lily’s throat', tags: 'lily throat center' },
+  { key: 'style.lilyEdge', label: 'Lily edges', type: 'color', def: '#fefefb', group: 'Bouquet colors', show: has('lilies'), hint: 'The lilies’ margins and veins', tags: 'lily edge margin' },
+  { key: 'style.lotusPetal', label: 'Lotus', type: 'color', def: '#f5c7d4', group: 'Bouquet colors', show: has('lotuses'), hint: 'The lotus petals’ color', tags: 'lotus color petal' },
+  { key: 'style.lotusCenter', label: 'Lotus centers', type: 'color', def: '#fbf1e6', group: 'Bouquet colors', show: has('lotuses'), hint: 'The color at the base of the lotus petals', tags: 'lotus throat center' },
+  { key: 'style.lotusEdge', label: 'Lotus tips', type: 'color', def: '#dc5a82', group: 'Bouquet colors', show: has('lotuses'), hint: 'The lotus petals’ tips and veins', tags: 'lotus edge tip' },
+  { key: 'style.gypsophila', label: 'Baby’s breath', type: 'color', def: '#f6f4ee', group: 'Bouquet colors', show: has('gypsophila'), hint: 'The tiny flowers’ color', tags: 'gypsophila filler' },
+  { key: 'style.eucalyptusColor', label: 'Eucalyptus', type: 'color', def: '#8faaa0', group: 'Bouquet colors', show: has('eucalyptus'), hint: 'The eucalyptus leaves’ color', tags: 'greenery silver' },
+  { key: 'style.lavenderColor', label: 'Lavender', type: 'color', def: '#8c74c4', group: 'Bouquet colors', show: has('lavender'), hint: 'The lavender flowers’ color', tags: 'purple' },
+  { key: 'style.berryColor', label: 'Berries', type: 'color', def: '#b8283a', group: 'Bouquet colors', show: has('berries'), hint: 'The berries’ color', tags: 'fruit red' },
+  { key: 'style.wrapOuter', label: 'Outer layer', type: 'chips', options: WRAP_MATERIALS, def: 'matte', group: 'Wrapping', show: wrapped, hint: 'What the outer wrapping is: matte paper, sheer organza, a mesh net or lace', tags: 'wrap paper organza tulle net lace' },
+  { key: 'style.paper', label: 'Outer color', type: 'color', def: '#ece4d8', group: 'Wrapping', show: wrapped, hint: 'The outer wrapping’s color', tags: 'wrap kraft tissue' },
+  { key: 'style.wrapInner', label: 'Inner layer', type: 'chips', options: WRAP_MATERIALS, def: 'sheer', group: 'Wrapping', show: wrapped, hint: 'What the inner wrapping is', tags: 'wrap paper organza tulle net lace' },
+  { key: 'style.paperInner', label: 'Inner color', type: 'color', def: '#f8f5f0', group: 'Wrapping', show: wrapped, hint: 'The inner wrapping’s color', tags: 'wrap tissue' },
+  { key: 'style.ribbon', label: 'Ribbon', type: 'color', def: '#b8485f', group: 'Wrapping', show: ribboned, hint: 'The ribbon tying the stems', tags: 'bow tie satin' },
 
   { key: 'style.spots', label: 'Spots', type: 'range', min: 0, max: 1, step: 0.01, def: 0, group: 'Petals', hint: 'Freckles near the center of each petal', tags: 'freckles dots speckles' },
   { key: 'style.veins', label: 'Veins', type: 'range', min: 0, max: 1, step: 0.01, def: 0.24, group: 'Petals', hint: 'How clearly the veins show', tags: 'lines grain' },
@@ -250,7 +314,7 @@ export function sanitize(raw) {
     const v = sec && typeof sec === 'object' ? getPath(src, p.key) : undefined;
     setPath(out, p.key, v === undefined ? structuredClone(p.def) : cleanValue(p, v));
   }
-  if (out.flower.species === 'lotus') {
+  if (out.flower.species === 'lotus' || out.flower.species === 'rose') {
     out.flower.blooms = Math.min(out.flower.blooms, MAX_LOTUS_BLOOMS);
     out.flower.buds = Math.min(out.flower.buds, MAX_LOTUS_BUDS);
   }

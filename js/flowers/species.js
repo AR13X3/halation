@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 AR13X3 — Halation (https://github.com/AR13X3/halation)
 // The flowers themselves: lily tepals, stamens, pistil, buds and leaves; lotus
-// petals, seed pod, stamens, buds and round leaves. Each generator writes
+// petals, seed pod, stamens, buds and round leaves (roses live in rose.js). Each generator writes
 // finished parts in model space through a bloom frame (local +y is the bloom's
 // axis) and only moves vertices as a bloom opens, never adds or removes them.
 
@@ -20,14 +20,14 @@ const TAU = Math.PI * 2;
  * `clawLen` of the length), widest at `peak`, closing to the tip. tip < 1
  * rounds the tip (obovate), tip ≥ 1 sharpens it (acute).
  */
-function profile(peak, claw, tip, clawLen = 0.2) {
+export function profile(peak, claw, tip, clawLen = 0.2) {
   const P = { peak, claw, tip, clawLen, p: Math.log(0.5) / Math.log(peak), norm: 1 };
   let m = 0;
   for (let k = 0; k <= 400; k++) m = Math.max(m, widthAt(P, k / 400));
   P.norm = 1 / m;
   return P;
 }
-function widthAt(P, v) {
+export function widthAt(P, v) {
   const s = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(v, P.p))), P.tip);
   // rising from the claw to the widest point, then closing to the tip
   return (v <= P.peak ? P.claw + (1 - P.claw) * s * smoothstep(0, P.clawLen, v) : s) * P.norm;
@@ -121,15 +121,22 @@ export function resolution(detail) {
     pistil: { sides: r(16, 8), rings: r(24, 13) },
     pod: { sides: r(56, 28), side: r(12, 6), top: r(18, 8) },
     lotusStamens: { count: Math.max(36, Math.round(72 * Math.min(1, d))), sides: 5, rings: r(6, 4) },
+    rosePetal: { nu: odd(r(15, 7)), nv: r(36, 14) },
+    roseBud: { nu: odd(r(11, 7)), nv: r(24, 12) },
+    sepal: { nu: odd(r(7, 5)), nv: r(22, 10) },
+    leaflet: { nu: odd(r(7, 5)), nv: r(36, 16) },
+    hip: { sides: r(20, 10) },
+    thorn: { sides: r(5, 4), rings: 4 },
+    roseStamens: { count: Math.max(28, Math.round(56 * Math.min(1, d))), sides: r(5, 4), rings: r(6, 4) },
   };
 }
 
 // ── shared helpers ──────────────────────────────────────────────────────────
 /** How far each row of a blade has opened: tips lead, the base follows. */
-const rowOpen = (v, e, lead) => smoothstep(0, 1, e * (1 + lead) - (1 - v) * lead);
+export const rowOpen = (v, e, lead) => smoothstep(0, 1, e * (1 + lead) - (1 - v) * lead);
 
 /** Smooth maximum (k = blend width), so a clamp never leaves a crease. */
-function smax(a, b, k) {
+export function smax(a, b, k) {
   const h = clamp(0.5 + (0.5 * (a - b)) / k);
   return mix(b, a, h) + k * h * (1 - h);
 }
@@ -148,7 +155,7 @@ const CAP = { r: new Float64Array(64), h: new Float64Array(64) };
  * neighbours instead of swinging out through them; `pin` then shingles
  * crowded neighbours of the same ring one way round (see writeBlade's imb).
  */
-function fitRing(R, nv, length, r0, h0, share, pin = 0, rowV = null) {
+export function fitRing(R, nv, length, r0, h0, share, pin = 0, rowV = null) {
   if (CAP.r.length < nv) { CAP.r = new Float64Array(nv); CAP.h = new Float64Array(nv); }
   integrateCenterline(R.theta, nv, length, r0, h0, CAP, rowV);
   for (let j = 0; j < nv; j++) {
@@ -174,7 +181,7 @@ let CLOSED = { theta: new Float64Array(0), r: new Float64Array(0), h: new Float6
  * bisection so that every blade of the whorl closes on the axis.
  * Returns fresh { theta, r } arrays (they outlive the next call).
  */
-function closedCenterline(nv, length, r0, lean, turnFrom, turnPow, rowV = null) {
+export function closedCenterline(nv, length, r0, lean, turnFrom, turnPow, rowV = null) {
   if (CLOSED.theta.length < nv) CLOSED = { theta: new Float64Array(nv), r: new Float64Array(nv), h: new Float64Array(nv) };
   const th = CLOSED.theta;
   const g = new Float64Array(nv);
@@ -244,13 +251,13 @@ export function lotusExtent(form, f, size = 1) {
 }
 
 /** World-up expressed in a bloom frame, minus its part along the bloom axis. */
-function upAcross(frame) {
+export function upAcross(frame) {
   const ux = frame.x[1], uz = frame.z[1];
   return [ux, 0, uz];
 }
 
 /** Constant motion for a part attached at one point of the plant. */
-const attached = (sway, phase, anchor) => ({ sway, phase, anchor });
+export const attached = (sway, phase, anchor) => ({ sway, phase, anchor });
 
 // ── lily ────────────────────────────────────────────────────────────────────
 /** Where the outer and inner whorls rise from the receptacle (radius, model units). */
