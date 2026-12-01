@@ -52,11 +52,50 @@ export const VARIETIES = {
       colors: { petal: '#f3bfd0', throat: '#fbf0e3', edge: '#d44f79', spots: 0, spotColor: '#b03a5e', veins: 0.38, edgeTint: 0.6, anther: '#f0c64c', stemColor: '#6f8b4b', leafColor: '#5d8b58' },
     },
   },
+  rose: {
+    // Long-stemmed, high-centered, deep velvet red.
+    classic: {
+      shape: { blooms: 1, buds: 1, open: 0.86, curl: 0.55, ruffle: 0.18, width: 1, length: 1, stem: 0.62, leaves: 0.6 },
+      colors: { petal: '#a8132f', throat: '#7c0c22', edge: '#c42343', spots: 0, spotColor: '#5a0718', veins: 0.16, edgeTint: 0.22, anther: '#d9a23c', stemColor: '#4d6b34', leafColor: '#3d6230' },
+    },
+    // Full, cupped blooms in soft pink with an apricot heart.
+    garden: {
+      shape: { blooms: 2, buds: 1, open: 0.9, curl: 0.32, ruffle: 0.28, width: 1.04, length: 1, stem: 0.56, leaves: 0.65 },
+      colors: { petal: '#f2b6c6', throat: '#f6d2b2', edge: '#fde4eb', spots: 0, spotColor: '#a8324f', veins: 0.2, edgeTint: 0.42, anther: '#d9a23c', stemColor: '#55743a', leafColor: '#466d35' },
+    },
+    // Five pale pink petals around a crown of golden stamens.
+    wild: {
+      shape: { blooms: 2, buds: 2, open: 1, curl: 0.22, ruffle: 0.36, width: 1, length: 1, stem: 0.55, leaves: 0.7 },
+      colors: { petal: '#f5c4d3', throat: '#fbf2e2', edge: '#e2779a', spots: 0, spotColor: '#a8324f', veins: 0.3, edgeTint: 0.5, anther: '#e8b23a', stemColor: '#55743a', leafColor: '#4a7138' },
+    },
+  },
 };
+
+VARIETIES.bouquet = {
+  // Red roses and white lilies with baby's breath and eucalyptus, in paper.
+  mixed: {
+    shape: { roses: 7, lilies: 2, lotuses: 0, gypsophila: 0.5, eucalyptus: 0.4, lavender: 0, berries: 0, wrap: 'cone', open: 0.9, curl: 0.5, ruffle: 0.3, width: 1, length: 1, stem: 0.5, leaves: 0.4 },
+    colors: {
+      ...VARIETIES.rose.classic.colors, spots: 0.2, spotColor: '#8a5a6a',
+      ...kindColors('rose', VARIETIES.rose.classic), ...kindColors('lily', VARIETIES.lily.trumpet), ...kindColors('lotus', VARIETIES.lotus.bowl),
+      gypsophila: '#f6f4ee', eucalyptusColor: '#8faaa0', lavenderColor: '#8c74c4', berryColor: '#b8283a', paper: '#ece4d8', ribbon: '#b8485f',
+      wrapOuter: 'matte', wrapInner: 'sheer', paperInner: '#f8f5f0',
+    },
+  },
+};
+
+/** A bouquet's colors for one kind of flower, from a variety's natural ones. */
+function kindColors(kind, variety) {
+  const c = variety.colors;
+  return { [`${kind}Petal`]: c.petal, [`${kind}Center`]: c.throat, [`${kind}Edge`]: c.edge };
+}
+
+/** The flower's variety key (lily variety, lotus form or rose form). */
+const varietyKey = (flower) => (flower.species === 'bouquet' ? 'mixed' : flower[flower.species] ?? flower.lily);
 
 export function varietyOf(flower) {
   const kinds = VARIETIES[flower.species] || VARIETIES.lily;
-  return kinds[flower.species === 'lotus' ? flower.lotus : flower.lily] || Object.values(kinds)[0];
+  return kinds[varietyKey(flower)] || Object.values(kinds)[0];
 }
 
 // ── materials ───────────────────────────────────────────────────────────────
@@ -86,7 +125,7 @@ const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
 /** The flower's shape as its variety grows it (Flower section reset). */
 export function varietyShape(flower) {
   const shape = { ...varietyOf(flower).shape };
-  if (flower.species === 'lotus') {
+  if (flower.species !== 'lily') {
     shape.blooms = Math.min(shape.blooms, MAX_LOTUS_BLOOMS);
     shape.buds = Math.min(shape.buds, MAX_LOTUS_BUDS);
   }
@@ -105,9 +144,20 @@ export function materialStyle(state) {
  * After a variety (or species) is picked: its shape, and — for natural
  * flowers — its colors. Edits `state` in place.
  */
-export function applyVariety(state) {
-  Object.assign(state.flower, varietyShape(state.flower));
-  if (state.style.material === 'natural') Object.assign(state.style, varietyOf(state.flower).colors);
+export function applyVariety(state, path = 'flower.species') {
+  const f = state.flower;
+  if (f.species === 'bouquet' && path !== 'flower.species') {
+    // a new form for one kind in a bouquet: that kind's colors, nothing else
+    const kind = path.split('.')[1];
+    if (state.style.material === 'natural') Object.assign(state.style, kindColors(kind, VARIETIES[kind][f[kind]]));
+    if (kind === 'lily' && state.style.material === 'natural') {
+      const c = VARIETIES.lily[f.lily].colors;
+      Object.assign(state.style, { spots: c.spots, spotColor: c.spotColor });
+    }
+    return;
+  }
+  Object.assign(f, varietyShape(f));
+  if (state.style.material === 'natural') Object.assign(state.style, varietyOf(f).colors);
 }
 
 /**
@@ -245,7 +295,7 @@ export const PETAL_PALETTES = [
 const QUIET = { sway: 0.32, flutter: 0.22, wind: 0.3, spin: 0, reveal: true };
 
 function starter(id, name, { species = 'lily', variety, material, flower = {}, style = {}, scene, motion = {}, view = {} }) {
-  const f = { ...DEFAULTS.flower, species, [species === 'lotus' ? 'lotus' : 'lily']: variety };
+  const f = { ...DEFAULTS.flower, species, [species]: variety };
   Object.assign(f, varietyShape(f), flower);
   const st = { ...DEFAULTS.style, material, ...varietyOf(f).colors, ...MATERIAL_FINISH[material], ...style };
   const design = sanitize({
@@ -313,6 +363,36 @@ export const STARTERS = [
     // a pale summer sky over the sea
     scene: { backdrop: 'horizon', bgTop: '#d9e5ef', bgBottom: '#a9bccb', bgAccent: '#f8ecd6', shadow: 0.5, softness: 0.66, lightAngle: 135, lightHeight: 46, exposure: 0.02, vignette: 0.12 },
   }),
+  starter('red-rose', 'Red Rose', {
+    species: 'rose', variety: 'classic', material: 'natural',
+    flower: { seed: 1402 },
+    style: { translucency: 0.3, gloss: 0.26 },
+    // a warm pool of light on a pale wall
+    scene: { backdrop: 'spotlight', bgTop: '#f3ece4', bgBottom: '#a39a90', shadow: 0.5, softness: 0.65, lightAngle: 138, lightHeight: 42, exposure: 0.06, vignette: 0.16 },
+  }),
+  starter('garden-rose', 'Garden Rose', {
+    species: 'rose', variety: 'garden', material: 'natural',
+    flower: { seed: 2690 },
+    style: { translucency: 0.46 },
+    // soft lights through blossom
+    scene: { backdrop: 'bokeh', bgTop: '#f0dbe1', bgBottom: '#cfa5b3', bgAccent: '#fffaf6', bokehAmount: 0.6, shadow: 0.42, softness: 0.75, lightAngle: 130, lightHeight: 44, exposure: 0.04, vignette: 0.12 },
+  }),
+  starter('dozen-red-roses', 'Dozen Red Roses', {
+    species: 'bouquet', variety: 'mixed', material: 'natural',
+    flower: { roses: 12, lilies: 0, lotuses: 0, gypsophila: 0.9, eucalyptus: 0, lavender: 0, berries: 0, wrap: 'layered', leaves: 0.3, seed: 1214 },
+    style: { wrapOuter: 'sheer', paper: '#efe2cf', wrapInner: 'matte', paperInner: '#f3eadc', ribbon: '#8e1022' },
+    // warm light across a pale wall
+    scene: { backdrop: 'spotlight', bgTop: '#f4ebe1', bgBottom: '#b5a596', shadow: 0.5, softness: 0.6, lightAngle: 150, lightHeight: 38, exposure: 0.06, vignette: 0.16 },
+  }),
+  starter('blush-bouquet', 'Blush Bouquet', {
+    species: 'bouquet', variety: 'mixed', material: 'natural',
+    flower: { rose: 'garden', lily: 'oriental', roses: 6, lilies: 1, gypsophila: 0.7, eucalyptus: 0.5, lavender: 0, wrap: 'layered', seed: 3301 },
+    style: {
+      rosePetal: '#f4c0cc', roseCenter: '#f8dcc8', roseEdge: '#fde8ee', lilyPetal: '#f7cfdb', lilyCenter: '#f4ecc0', lilyEdge: '#fdf2f5', spots: 0.4, spotColor: '#b0284e',
+      wrapOuter: 'matte', paper: '#efc6cf', wrapInner: 'lace', paperInner: '#fbf7f4', ribbon: '#f2b6c4',
+    },
+    scene: { backdrop: 'glow', bgTop: '#f8eef0', bgBottom: '#d8bcc5', shadow: 0.4, softness: 0.75, lightAngle: 130, lightHeight: 44, exposure: 0.05, vignette: 0.12 },
+  }),
 ];
 
 /** A short description of a design, e.g. "Oriental lily · Pearl". */
@@ -320,6 +400,10 @@ export function describe(design) {
   const f = design.flower;
   const kind = f.species === 'lotus'
     ? `${cap(f.lotus)} lotus`
+    : f.species === 'rose'
+    ? `${cap(f.rose)} ${f.blooms > 1 ? 'roses' : 'rose'}`
+    : f.species === 'bouquet'
+    ? 'Bouquet'
     : `${cap(f.lily)} lil${f.blooms > 1 ? 'ies' : 'y'}`;
   return `${kind} · ${cap(design.style.material)}`;
 }

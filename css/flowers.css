@@ -95,8 +95,8 @@
 
 /* ── responsive ──────────────────────────────────────────────────────────── */
 @media (max-width: 900px) {
-  #btn-download span { display: none; }
-  #btn-download { width: 34px; padding: 0; }
+  #btn-download span, #btn-surprise span { display: none; }
+  #btn-download, #btn-surprise { width: 34px; padding: 0; }
 }
 
 /* Phones and portrait tablets (same query as app.css and PHONE_QUERY in

@@ -281,9 +281,16 @@ in vec3 v_nrm;
 in vec2 v_uv;
 in vec4 v_shape;     // half-width at this v, blade length, arc length from the base
 flat in vec4 v_info;   // kind (0 petal, 1 leaf), vein pattern, rand, open
+flat in vec4 v_info2;  // whorl, bloom, species, palette
 out vec4 fragColor;
 
-uniform vec3 u_petal, u_throat, u_edge, u_spotColor, u_leaf, u_stem;
+// Colors come in palettes: 0 is the flower's own; a bouquet gives each kind
+// of flower (and each add-on) its own. Petal, throat and edge per palette.
+uniform vec3 u_pal[24];
+uniform vec3 u_leafPal[8];
+uniform vec3 u_spotColor, u_stem;
+vec3 u_petal, u_throat, u_edge, u_leaf;   // this fragment's palette (set first thing in main)
+float spotsOn;
 uniform float u_spots, u_veins, u_edgeTint, u_translucency, u_gloss, u_irid, u_sparkle;
 uniform float u_time;
 
@@ -437,6 +444,10 @@ vec3 foilHue(float t) {
 #endif
 
 void main() {
+  int pal = clamp(int(v_info2.w + 0.5), 0, 7);
+  u_petal = u_pal[pal * 3]; u_throat = u_pal[pal * 3 + 1]; u_edge = u_pal[pal * 3 + 2]; u_leaf = u_leafPal[pal];
+  // freckles belong to lilies (and to a single flower's own palette)
+  spotsOn = pal == 0 || pal == 2 ? 1.0 : 0.0;
   bool leaf = v_info.x > 0.5;
   int pattern = int(v_info.y + 0.5);
   float rnd = v_info.z, open = v_info.w;
@@ -554,7 +565,7 @@ void main() {
   float band = mix(0.12, 0.7, u_edgeTint);
 #if MATERIAL == 1
   float edgeGrad = smoothstep(1.0 - band, 1.0, tipness);
-  float spot = (!leaf && inner && u_spots > 0.0) ? spotsAt(bp, v, au, rnd, px) * step(0.15, open) : 0.0;
+  float spot = (!leaf && inner && u_spots * spotsOn > 0.0) ? spotsAt(bp, v, au, rnd, px) * step(0.15, open) : 0.0;
 #else
   // A clean boundary where the margin colour begins, as on a real petal: it
   // runs out a little along each vein and wanders gently, so it reads as
@@ -567,7 +578,7 @@ void main() {
   tw = max(tw, fwidth(tipness) * 0.75);
   float edgeGrad = smoothstep(b0 - tw, b0 + tw, tipness);
   float spot = 0.0;
-  if (!leaf && inner && u_spots > 0.0 && open > 0.15) {
+  if (!leaf && inner && u_spots * spotsOn > 0.0 && open > 0.15) {
     vec3 sr = spotsRaised(bp, v, au, rnd, px);
     spot = sr.x;
     slope += sr.yz;
@@ -828,15 +839,52 @@ in vec3 v_nrm;
 in vec2 v_uv;
 in vec4 v_shape;      // w: the top of a bloom's stalk (stems), how deep in a seed pit (pod)
 in vec3 v_mpos;
-flat in vec4 v_info;   // kind (2 stem, 3 filament, 4 anther, 5 pistil, 6 pod), …
+flat in vec4 v_info;   // kind (2 stem, 3 filament, 4 anther, 5 pistil, 6 pod, 7 paper, 8 ribbon, 9 berry), pattern, …
+flat in vec4 v_info2;  // whorl, bloom, species, palette
 out vec4 fragColor;
 
-uniform vec3 u_stem, u_filament, u_anther, u_pistil, u_stigma, u_pod;
+uniform vec3 u_stem, u_paper, u_paper2, u_ribbon;
+uniform vec2 u_paperMat;   // the outer and inner wrap layers: 0 matte, 1 sheer, 2 mesh, 3 lace
+
+// Wrap materials with holes: the share of a point that is thread (1) or open
+// (0), from a pattern in the sheet's own plane, fading to its average where
+// the pattern is finer than a pixel.
+float meshMask(vec2 p, float px) {
+  float f = 26.0;
+  vec2 q = vec2(p.x + p.y, p.x - p.y) * 0.7071 * f;       // a diagonal net
+  vec2 g = abs(fract(q) - 0.5);
+  float w = 0.11, aa = max(px * f, 1e-4);
+  float thread = smoothstep(0.5 - w - aa, 0.5 - w + aa, max(g.x, g.y));
+  return mix(thread, 0.42, smoothstep(0.08, 0.3, px * f));
+}
+float laceMask(vec2 p, float px) {
+  float f = 9.0;
+  vec2 q = p * f;
+  vec2 c = fract(q + vec2(0.5 * mod(floor(q.y), 2.0), 0.0)) - 0.5;   // rows offset like a weave
+  float aa = max(px * f, 1e-4);
+  // a flower in each cell: an open heart and six petal-shaped openings round it
+  float open = 1.0 - smoothstep(0.08 - aa, 0.08 + aa, length(c));
+  float a = atan(c.y, c.x), r = length(c);
+  float petal = abs(fract(a / TAU * 6.0) - 0.5) * 2.0;     // 0 between petals, 1 mid-petal
+  float pr = 0.16 + 0.1 * (1.0 - petal * petal);
+  open = max(open, (1.0 - smoothstep(pr - aa, pr + aa, r)) * smoothstep(0.13 - aa, 0.13 + aa, r) * smoothstep(0.2, 0.5, 1.0 - petal));
+  // and a fine net between the flowers
+  vec2 g = abs(fract(q * 5.0) - 0.5);
+  float net = smoothstep(0.32, 0.38, min(g.x, g.y)) * smoothstep(0.36, 0.42, r);
+  open = max(open, net * 0.9);
+  return mix(1.0 - open, 0.6, smoothstep(0.1, 0.35, px * f * 5.0));
+}
+uniform vec3 u_filamentPal[8], u_antherPal[8], u_pistilPal[8], u_stigmaPal[8], u_podPal[8];
 uniform float u_bodyGloss;
 
 void main() {
   int kind = int(v_info.x + 0.5);
+  int pal = clamp(int(v_info2.w + 0.5), 0, 7);
+  vec3 u_filament = u_filamentPal[pal], u_anther = u_antherPal[pal], u_pistil = u_pistilPal[pal];
+  vec3 u_stigma = u_stigmaPal[pal], u_pod = u_podPal[pal];
   vec3 N = normalize(v_nrm);
+  // paper and ribbon are sheets, seen from either side
+  if ((kind == 7 || kind == 8) && !gl_FrontFacing) N = -N;
   vec3 V = normalize(-v_pos);
   N = normalize(N + V * max(0.0, 0.05 - dot(N, V)));
   float u = v_uv.x, v = v_uv.y;
@@ -846,7 +894,7 @@ void main() {
   float du = fwidth(u);
 
   vec3 albedo = u_stem;
-  float rough = 0.5, trans = 0.0, sheen = 0.0, ao = 1.0, f0 = 0.035;
+  float rough = 0.5, trans = 0.0, sheen = 0.0, ao = 1.0, f0 = 0.035, alpha = 1.0;
   if (kind == 2) {
     // stem: faint lengthwise ridges, a waxy sheen
     float r = sin(u * TAU * 16.0) * (1.0 - smoothstep(0.12, 0.35, du * 16.0));
@@ -873,6 +921,37 @@ void main() {
     albedo = mix(u_pistil, u_stigma, tip);
     rough = mix(0.45, 0.3, tip); trans = 0.35;
     ao = mix(0.85, 1.0, smoothstep(0.0, 0.3, v));
+  } else if (kind == 7) {
+    // wrapping: matte florist paper, sheer organza, a mesh net or lace
+    bool inner = v_info.y > 0.5;
+    int mat = int((inner ? u_paperMat.y : u_paperMat.x) + 0.5);
+    albedo = inner ? u_paper2 : u_paper;
+    // the pattern lies in the sheet's own plane
+    vec3 nm = abs(normalize(cross(dFdx(v_mpos), dFdy(v_mpos))));
+    vec2 sp = nm.x > nm.y && nm.x > nm.z ? v_mpos.yz : nm.y > nm.z ? v_mpos.xz : v_mpos.xy;
+    if (mat == 0) {
+      float g = gnoise(v_mpos.xy * 70.0 + v_mpos.z * 23.0) * smoothstep(1.5 * px, 4.0 * px, 1.0 / 70.0)
+              + 0.5 * gnoise(v_mpos.yz * 260.0) * smoothstep(1.5 * px, 4.0 * px, 1.0 / 260.0);
+      albedo *= 0.97 + 0.05 * g;
+      rough = 0.9; trans = 0.5; f0 = 0.025;
+    } else if (mat == 1) {
+      // organza: see-through, brighter where it turns away and folds
+      alpha = mix(0.3, 0.75, pow(1.0 - abs(dot(N, V)), 2.0));
+      rough = 0.35; trans = 0.8; sheen = 0.35; f0 = 0.04;
+    } else {
+      alpha = mat == 2 ? meshMask(sp, px) : laceMask(sp, px);
+      rough = 0.7; trans = 0.6; f0 = 0.03;
+    }
+    ao = mix(0.8, 1.0, smoothstep(0.0, 0.35, v));
+  } else if (kind == 8) {
+    // satin ribbon: a fine weave along it and a soft sheen
+    float w = sin(v_mpos.y * 2400.0 + v_mpos.x * 900.0) * (1.0 - smoothstep(0.2, 0.6, px * 2400.0 / TAU));
+    albedo = u_ribbon * (0.97 + 0.03 * w);
+    rough = 0.24; trans = 0.25; sheen = 0.2; f0 = 0.04;
+  } else if (kind == 9) {
+    // berries: glossy, a little translucent
+    albedo = u_anther;
+    rough = 0.16; trans = 0.35; f0 = 0.045;
   } else {
     // lotus pod: greener down the side, the flat top a little paler, its seed
     // pits (in the geometry) a little deeper in tone; satin
@@ -894,7 +973,9 @@ void main() {
   lit += mix(albedo, albedo * 1.25 + 0.08, 0.5) * pow(1.0 - NdV, 2.5) * sheen * (envBase(N) * u_ambient + u_keyI * 0.5 * diff * sh);
   // velvet: a deeper core where the pile faces you, a lighter dusty rim
   if (kind == 4) lit *= mix(0.72, 1.12, pow(1.0 - NdV, 1.3));
-  fragColor = vec4(finishLit(lit), 1.0);
+  // see-through wrapping: alpha sets how many of the pixel's samples it covers
+  if (alpha < 0.02) discard;
+  fragColor = vec4(finishLit(lit), alpha);
 }
 `;
 

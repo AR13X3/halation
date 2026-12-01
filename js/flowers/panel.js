@@ -31,6 +31,17 @@ export const FLOWER_ICONS = {
   // species
   lily: svg(petals([0, 60, 120, 180, 240, 300], PETAL) + '<circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none"/>'),
   lotus: svg('<path d="M10 3.6c2.1 2.7 2.1 7.6 0 11.4-2.1-3.8-2.1-8.7 0-11.4z"/><path d="M10 15C6.6 14.6 4.2 12.2 3.6 8.4c3 .5 5.4 2.6 6.4 6.6zM10 15c3.4-.4 5.8-2.8 6.4-6.6-3 .5-5.4 2.6-6.4 6.6z"/><path d="M4.5 16.8h11" opacity=".55"/>'),
+  rose: svg('<path d="M10 3.4c3.6 0 6 2.6 6 5.8S13.4 15 10 15s-6-2.6-6-5.8 2.4-5.8 6-5.8z"/><path d="M10 6.2c1.8 0 3 1.2 3 2.8s-1.4 2.7-3 2.7-2.9-1.1-2.9-2.6c0-1.2.9-2 2-2" opacity=".6"/><path d="M10 15v2.6"/>'),
+  bouquet: svg('<circle cx="7" cy="6.4" r="2.4"/><circle cx="13" cy="6.4" r="2.4"/><circle cx="10" cy="4" r="2.2" opacity=".6"/><path d="M5.6 9.4L10 17.6l4.4-8.2"/><path d="M7.4 13.2h5.2" opacity=".55"/>'),
+  wrapCone: svg('<path d="M4 5.4L10 17.4l6-12"/><path d="M4 5.4c2-1.4 10-1.4 12 0" opacity=".55"/>'),
+  wrapLayered: svg('<path d="M10 17.4L4.2 7.6c1.4-1.8 3-2.6 4.6-2.4zM10 17.4l5.8-9.8c-1.4-1.8-3-2.6-4.6-2.4z"/><path d="M10 17.4V4" opacity=".55"/>'),
+  wrapTied: svg('<path d="M10 3v14M7.6 3.6L10 17l2.4-13.4" opacity=".55"/><path d="M10 11.6c-1.8-1.6-4.2-1.8-4.6-.4-.4 1.4 2.4 1.6 4.6.4zm0 0c1.8-1.6 4.2-1.8 4.6-.4.4 1.4-2.4 1.6-4.6.4z"/><path d="M10 11.6l-1.6 4M10 11.6l1.6 4"/>'),
+  wrapNone: svg('<path d="M10 3v14M7.2 3.8L10 17l2.8-13.2" />'),
+  // wrap materials
+  wmMatte: svg('<path d="M4 4.5h12v11H4z"/><path d="M4 8.5l12-2" opacity=".45"/>'),
+  wmSheer: svg('<path d="M3.5 6c2.2-2 4.4 2 6.5 0s4.3-2 6.5 0v8c-2.2 2-4.4-2-6.5 0s-4.3 2-6.5 0z" opacity=".55"/><path d="M3.5 10c2.2-2 4.4 2 6.5 0s4.3-2 6.5 0"/>'),
+  wmMesh: svg('<path d="M4 4l12 12M8 4l8 8M4 8l8 8M12 4l4 4M4 12l4 4M16 4L4 16M12 4l-8 8M16 8l-8 8M8 4L4 8M16 12l-4 4" opacity=".7"/>'),
+  wmLace: svg('<circle cx="10" cy="10" r="1.6"/><circle cx="10" cy="5.6" r="1.6"/><circle cx="10" cy="14.4" r="1.6"/><circle cx="6.2" cy="7.8" r="1.6"/><circle cx="13.8" cy="7.8" r="1.6"/><circle cx="6.2" cy="12.2" r="1.6"/><circle cx="13.8" cy="12.2" r="1.6"/>'),
   // lily varieties, seen from the side
   oriental: svg('<path d="M10 13.5C7.2 12.6 4.4 11.6 2.6 8.6c2.7.1 5.5 1.6 7.4 4.9zM10 13.5c2.8-.9 5.6-1.9 7.4-4.9-2.7.1-5.5 1.6-7.4 4.9z"/><path d="M10 13.5c-1.2-2.6-1.2-6 0-8.8 1.2 2.8 1.2 6.2 0 8.8z" opacity=".55"/><path d="M10 13.5v3.5"/>'),
   trumpet: svg('<path d="M8.8 17V12C8.8 8.6 6.6 6.4 3.4 5.6M11.2 17V12c0-3.4 2.2-5.6 5.4-6.4"/><path d="M3.4 5.6c2.6-.4 5 .5 6.6 2.4 1.6-1.9 4-2.8 6.6-2.4" opacity=".55"/>'),
@@ -40,6 +51,10 @@ export const FLOWER_ICONS = {
   bowl: svg('<path d="M3.2 8.6c.3 4.3 3.2 6.9 6.8 6.9s6.5-2.6 6.8-6.9"/><path d="M10 15.5C8 13 7.6 9 10 5.2c2.4 3.8 2 7.8 0 10.3z"/><path d="M7.4 15C5.6 13.4 5 10.6 5.6 8M12.6 15c1.8-1.6 2.4-4.4 1.8-7" opacity=".55"/>'),
   cup: svg('<path d="M6 6.6c-.2 5.1 1.4 8.4 4 8.4s4.2-3.3 4-8.4c-1.6.5-3 1.8-4 3.6-1-1.8-2.4-3.1-4-3.6z"/><path d="M10 10.2c-.6-2.4-.4-4.6 0-6.4.4 1.8.6 4 0 6.4z" opacity=".55"/><path d="M10 15v2.4"/>'),
   openForm: svg('<path d="M10 12.5C7 12.6 4.2 11.6 2.2 9.4c3-.4 6 .6 7.8 3.1zM10 12.5c3 .1 5.8-.9 7.8-3.1-3-.4-6 .6-7.8 3.1z"/><path d="M10 12.5c-2.2-1-3.6-3.2-3.8-6 2.3.9 3.6 3 3.8 6zM10 12.5c2.2-1 3.6-3.2 3.8-6-2.3.9-3.6 3-3.8 6z" opacity=".55"/><path d="M5 15.2h10"/>'),
+  // rose forms, seen from the side
+  roseClassic: svg('<path d="M5.2 8.2c-.4 3.6 1.6 6.3 4.8 6.3s5.2-2.7 4.8-6.3"/><path d="M8 13.4C7 11 7.6 6.2 10 3.6c2.4 2.6 3 7.4 2 9.8" opacity=".55"/><path d="M5.2 8.2C3.8 8 2.9 7.2 2.6 6.2M14.8 8.2c1.4-.2 2.3-1 2.6-2"/><path d="M10 14.5v2.8"/>'),
+  roseGarden: svg('<path d="M3.4 8.4c.2 4 3 6.6 6.6 6.6s6.4-2.6 6.6-6.6"/><path d="M3.4 8.4c1.2-1.8 3.4-2.6 6.6-2.6s5.4.8 6.6 2.6" opacity=".55"/><path d="M6.4 9.6c1-.9 2.2-1.3 3.6-1.3s2.6.4 3.6 1.3M7.8 11.8c.6-.5 1.3-.7 2.2-.7s1.6.2 2.2.7" opacity=".55"/><path d="M10 15v2.4"/>'),
+  roseWild: svg(petals([0, 72, 144, 216, 288], 'M10 8.4C7.6 7.2 7.2 3.8 10 2.6c2.8 1.2 2.4 4.6 0 5.8z') + '<circle cx="10" cy="10" r="1.9"/>'),
   // materials
   natural: svg('<path d="M4 16c0-6.7 4.7-11.6 12-12 .2 7.3-5 12-12 12z"/><path d="M4 16l6.5-6.5" opacity=".55"/>'),
   pearl: svg('<circle cx="9.2" cy="10.8" r="5.6"/><path d="M6.4 9.4a3 3 0 0 1 2.1-2.2" opacity=".55"/><path d="M15.6 2.6l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5z"/>'),
@@ -154,7 +169,11 @@ function decorateChips(el, p) {
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function sectionBadge(id, s) {
-  if (id === 'flower') return s.flower.species === 'lotus' ? `${cap(s.flower.lotus)} lotus` : `${cap(s.flower.lily)} lily`;
+  if (id === 'flower') {
+    const f = s.flower;
+    if (f.species === 'bouquet') return 'Bouquet';
+    return f.species === 'lotus' ? `${cap(f.lotus)} lotus` : f.species === 'rose' ? `${cap(f.rose)} rose` : `${cap(f.lily)} lily`;
+  }
   if (id === 'style') return cap(s.style.material);
   if (id === 'scene') return matchBackdrop(s.scene)?.name ?? BACKDROP_STYLES[styleIndex(s.scene.backdrop)].label;
   if (id === 'motion') {
@@ -187,6 +206,8 @@ function paletteLibrary(body, store) {
   body.append(box);
   return () => {
     const st = store.state.style;
+    // a bouquet's colors go kind by kind instead
+    box.hidden = store.state.flower.species === 'bouquet';
     for (const { pal, b } of items) {
       const on = pal.petal === st.petal && pal.throat === st.throat && pal.edge === st.edge;
       b.classList.toggle('active', on);
