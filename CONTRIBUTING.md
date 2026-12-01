@@ -47,6 +47,19 @@ js/export.js         PNG (8/16-bit) encoder, ZIP writer, download helpers
 js/analytics.js      anonymous usage counts (official site only; forks: see the file)
 js/store.js          state, undo/redo, share-link encoding
 js/ui/               controls panel, controls, gradient editor, looks dock and browser, tour, icons
+flowers.html         Flowers app shell (css/flowers.css, css/gift.css)
+js/flowers/app.js    Flowers: wiring, layout, gift view, keyboard
+js/flowers/schema.js every Flowers setting (panel, defaults, sanitizing)
+js/flowers/geometry.js  mesh kit: blades, tubes, lathes, discs, sheets
+js/flowers/species.js   lily and lotus blooms, buds and leaves
+js/flowers/rose.js      roses: spiral petals, sepals, hip, stamens, compound leaves
+js/flowers/plant.js     a whole plant from the settings, and the camera framing
+js/flowers/bouquet.js   bouquets: bloom physics, add-ons, wrapping
+js/flowers/shaders.js   petal and body shaders (Natural, Pearl, Veil), backdrop
+js/flowers/renderer.js  WebGL 2 studio renderer: shadows, MSAA, palettes
+js/flowers/presets.js   varieties, materials, starters, backdrop and palette libraries
+js/flowers/surprise.js  Flowers' Surprise me
+js/flowers/gift.js      share-link codes, the Send panel, the recipient's view
 tools/serve.mjs      development server
 tools/render-service.mjs  HTTP service that renders images in headless Chromium
 docs/GUIDE.md        user guide
