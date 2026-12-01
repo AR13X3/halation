@@ -11,6 +11,7 @@ Notable changes to Halation. The format follows [Keep a Changelog](https://keepa
 
 ### Changed
 
+- **Shorter flower links.** A sent flower's link is now a few dozen characters instead of several hundred: it names the starter design it came from and only the changes made to it, packs the note's text more tightly, and uses a short address (`/f/`) that shows an "A flower for you" preview when pasted into a chat. Links sent before still open.
 - The **Tiger Lily**, **Blush Veil Lotus** and **Golden Asiatic** starters now stand in front of a spotlight, a glow and a horizon. Flowers you've saved or sent look exactly as before.
 - The message card on a received flower, and the frosted panels, pick their light or dark glass from the backdrop color where they actually sit.
 - **Flowers: Veil** petals read as pale, glowing tissue: the body is lighter and more see-through, so overlapping petals show through each other, and the veins come in three orders (main veins, their forks and a fine net between them). Margins are a thin, crisp line in the edge color with a short flush inside it, and lotus leaves are translucent with a net of curved veins.

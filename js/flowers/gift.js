@@ -18,7 +18,7 @@ export const MAX_CODE_LENGTH = 8000;
 const MAX_JSON_BYTES = 64 * 1024;
 const MAX_MESSAGE_LINES = 12;
 const MAX_DEPTH = 4;
-const CODE_RE = /^[zj][A-Za-z0-9_-]+$/;
+const CODE_RE = /^[bzj][A-Za-z0-9_-]+$/;
 
 // ── notes ───────────────────────────────────────────────────────────────────
 // C0/C1 controls (except tab and newline) and the bidi embedding, override and
@@ -57,10 +57,317 @@ const str = (v) => (typeof v === 'string' ? v : '');
 export const noteIsEmpty = (n) => !n || (!n.to && !n.message && !n.from);
 
 // ── design codes ────────────────────────────────────────────────────────────
-// A code is 'z' + base64url(deflate-raw(JSON)), or 'j' + base64url(JSON) where
-// the browser can't compress. Only values that differ from the defaults are
-// stored, with numbers rounded to 4 decimals (finer than any slider step), so
-// links stay short.
+// A code is 'b' + base64url(packed bits). The packing follows FIELDS below:
+// the design it builds on (the defaults or a starter), which settings differ
+// from it, each of those values in as few bits as its slider steps need, then
+// the note's text in a compact letter code. A starter with a few changes fits
+// in a dozen characters or so; the message adds about 3 for every 4 letters.
+//
+// Older links used 'z' + base64url(deflate-raw(JSON)) or 'j' + base64url(JSON)
+// of the same differences; they still open.
+
+// The packing order and value ranges. Links depend on them, so this list only
+// ever grows at the end: never reorder, remove or change an entry (a setting
+// whose range changes gets a new entry and the old one stays to read old links).
+//   ['e', key, options]          one of a list, by index
+//   ['b', key]                   on or off
+//   ['n', key, min, max, step]   a number, rounded to the step
+//   ['c', key]                   a #rrggbb color
+//   ['t', key, maxLength]        text, carried after the other values
+const FIELDS = [
+  ['e', 'flower.species', ['lily', 'lotus']],
+  ['e', 'flower.lily', ['oriental', 'trumpet', 'tiger', 'asiatic']],
+  ['e', 'flower.lotus', ['bowl', 'cup', 'open']],
+  ['n', 'flower.blooms', 0, 15, 1],
+  ['n', 'flower.buds', 0, 7, 1],
+  ['n', 'flower.open', 0, 1, 0.01],
+  ['n', 'flower.curl', 0, 1, 0.01],
+  ['n', 'flower.ruffle', 0, 1, 0.01],
+  ['n', 'flower.width', 0.6, 1.4, 0.01],
+  ['n', 'flower.length', 0.7, 1.3, 0.01],
+  ['n', 'flower.stem', 0, 1, 0.01],
+  ['n', 'flower.leaves', 0, 1, 0.01],
+  ['b', 'flower.stamens'],
+  ['n', 'flower.seed', 0, 9999, 1],
+  ['e', 'style.material', ['natural', 'pearl', 'veil']],
+  ['c', 'style.petal'],
+  ['c', 'style.throat'],
+  ['c', 'style.edge'],
+  ['c', 'style.spotColor'],
+  ['c', 'style.anther'],
+  ['c', 'style.stemColor'],
+  ['c', 'style.leafColor'],
+  ['n', 'style.spots', 0, 1, 0.01],
+  ['n', 'style.veins', 0, 1, 0.01],
+  ['n', 'style.edgeTint', 0, 1, 0.01],
+  ['n', 'style.translucency', 0, 1, 0.01],
+  ['n', 'style.gloss', 0, 1, 0.01],
+  ['n', 'style.iridescence', 0, 1, 0.01],
+  ['n', 'style.sparkle', 0, 1, 0.01],
+  ['e', 'scene.backdrop', ['gradient', 'glow', 'solid', 'spotlight', 'bokeh', 'horizon']],
+  ['c', 'scene.bgTop'],
+  ['c', 'scene.bgBottom'],
+  ['c', 'scene.bgAccent'],
+  ['n', 'scene.bgAngle', -180, 180, 1],
+  ['n', 'scene.glowSize', 0.2, 2, 0.01],
+  ['n', 'scene.glowX', -1, 1, 0.01],
+  ['n', 'scene.glowY', -1, 1, 0.01],
+  ['n', 'scene.bokehAmount', 0, 1, 0.01],
+  ['n', 'scene.bokehSize', 0, 1, 0.01],
+  ['n', 'scene.texture', 0, 1, 0.01],
+  ['n', 'scene.shadow', 0, 1, 0.01],
+  ['n', 'scene.softness', 0, 1, 0.01],
+  ['n', 'scene.lightAngle', -180, 180, 1],
+  ['n', 'scene.lightHeight', 10, 80, 1],
+  ['n', 'scene.exposure', -1, 1, 0.01],
+  ['n', 'scene.vignette', 0, 1, 0.01],
+  ['n', 'motion.sway', 0, 1, 0.01],
+  ['n', 'motion.flutter', 0, 1, 0.01],
+  ['n', 'motion.wind', 0, 1, 0.01],
+  ['n', 'motion.spin', -1, 1, 0.01],
+  ['b', 'motion.reveal'],
+  ['n', 'view.qx', -1, 1, 0.001],
+  ['n', 'view.qy', -1, 1, 0.001],
+  ['n', 'view.qz', -1, 1, 0.001],
+  ['n', 'view.qw', -1, 1, 0.001],
+  ['n', 'view.zoom', 0.5, 3, 0.001],
+  ['n', 'view.panX', -1, 1, 0.001],
+  ['n', 'view.panY', -1, 1, 0.001],
+  ['t', 'note.to', NOTE_LIMITS.to],
+  ['t', 'note.message', NOTE_LIMITS.message],
+  ['t', 'note.from', NOTE_LIMITS.from],
+];
+const INDEX_BITS = 7;   // a field's place in FIELDS (up to 127)
+const BASE_BITS = 5;    // which base design a code builds on (up to 31)
+const bitsFor = (n) => Math.max(1, Math.ceil(Math.log2(n + 1)));   // bits to hold 0 … n
+
+// Designs a code can build on, so a starter with a few changes needs only
+// those changes. Index 0 is the defaults; the rest are the starters as they
+// were when this format was made, frozen as codes on the defaults (base 0):
+// editing a starter later must not change links already sent. Append only.
+const BASE_CODES = [
+  'AYz8v-_4R_4m4KDKGgZfe_N1_vn66hUq6hUq90fTYxWn99nhWqTo4AAHm1t2UcH99PVZcWaSh4oZ',  // 1 Blush Veil Lotus
+  'AYA8P__YA_5Gj5gFtnKyxnluSn_5-0ULG04djy4-nic7mr45GVIgADz6-ffzciFQETMOQFg',       // 2 Rose Oriental
+  'AYJ_v-_YB9ptHhyO2E8EtD7-fPW3Hz-_vt6OlrPlDZYfDtPezZAMZIAADh6OG4xrthGmKZoQFg',    // 3 White Trumpet
+  'AYq9v__4Af5Ml8QYkUAXk8Goi9qM96FsdKxELWiMXTkIxP2stsEDKY8AANNbGQPHB2gGnMyoLKA',   // 4 Tiger Lily
+  'AYCcP__YBtk3WqB6i-ubq__T1sBI6sBI6sBI6oxY846KxJXqzc4AAdHR24WHmoKBxpQFgA',        // 5 Crimson Veil
+  'AYXdr-zYA54SUEIG7JQA9vH0__bq8NbisDpe78BMi6V-nbeaPLaCjg5O-2vdSdNkCAsA',          // 6 Pearl Lotus
+  'AYI_v__8At94gKZLOJCJofGQi9kUV_vA-NZSI0aAPrr-gJr0aJCBlUiAALs8vfU3mX8dmtCSMyAs',  // 7 Golden Asiatic
+  // (Pearl Lilies is the defaults.)
+];
+let bases = null;
+function getBases() {
+  bases ??= [{}, ...BASE_CODES.map((c) => unpackDesign(fromB64(c)))];
+  return bases;
+}
+
+/** A field's value as an unsigned integer (null when it can't be packed). */
+function packValue(f, v) {
+  switch (f[0]) {
+    case 'e': { const i = f[2].indexOf(v); return i < 0 ? null : i; }
+    case 'b': return typeof v === 'boolean' ? +v : null;
+    case 'n': {
+      if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+      const top = Math.round((f[3] - f[2]) / f[4]);
+      return Math.min(top, Math.max(0, Math.round((v - f[2]) / f[4])));
+    }
+    case 'c': return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : null;
+    default: return null;
+  }
+}
+
+function unpackValue(f, n) {
+  switch (f[0]) {
+    case 'e': return f[2][n];
+    case 'b': return n === 1;
+    case 'n': return Math.round((f[2] + n * f[4]) * 1e6) / 1e6;
+    case 'c': return '#' + n.toString(16).padStart(6, '0');
+    default: return undefined;
+  }
+}
+
+function valueBits(f) {
+  switch (f[0]) {
+    case 'e': return bitsFor(f[2].length - 1);
+    case 'b': return 1;
+    case 'n': return bitsFor(Math.round((f[3] - f[2]) / f[4]));
+    case 'c': return 24;
+    default: return 0;
+  }
+}
+
+// ── text ──
+// Note text is packed with a fixed prefix code built from how often each
+// character turns up in short English messages: common letters take 3–5 bits,
+// rarer ones more. Anything outside printable ASCII is ESC + its code point.
+// The weights decide the code, so they never change.
+const TEXT_WEIGHTS = {
+  ' ': 180, e: 95, t: 68, a: 62, o: 64, i: 55, n: 55, s: 50, h: 46, r: 45, d: 33, l: 34, u: 26, y: 24,
+  m: 19, w: 15, c: 18, f: 14, g: 15, p: 12, b: 12, v: 9, k: 6, j: 1.5, x: 1.5, q: 1, z: 1,
+  I: 6, H: 4, T: 3, M: 3, S: 3, L: 3, A: 3, Y: 2.5, W: 2.5, D: 2, B: 2, C: 2, J: 2, K: 2, N: 2, R: 2, P: 2, E: 2,
+  '.': 9, ',': 8, '!': 7, "'": 4, '?': 2, '\n': 4, '-': 1.5,
+};
+const ESC = 96;   // symbols 0–94: ASCII 32–126, 95: newline, 96: escape
+const symbolOf = (cp) => (cp >= 32 && cp <= 126 ? cp - 32 : cp === 10 ? 95 : ESC);
+let textCode = null;
+function getTextCode() {
+  if (textCode) return textCode;
+  const weight = (s) => (s === ESC ? 2 : TEXT_WEIGHTS[s === 95 ? '\n' : String.fromCharCode(s + 32)] ?? 0.5);
+  // Huffman code lengths, ties broken by symbol order so every browser agrees.
+  let nodes = Array.from({ length: ESC + 1 }, (_, s) => ({ w: weight(s), syms: [s], order: s }));
+  const len = new Array(ESC + 1).fill(0);
+  while (nodes.length > 1) {
+    nodes.sort((a, b) => a.w - b.w || a.order - b.order);
+    const [a, b] = nodes.splice(0, 2);
+    for (const s of [...a.syms, ...b.syms]) len[s]++;
+    nodes.push({ w: a.w + b.w, syms: [...a.syms, ...b.syms], order: Math.min(a.order, b.order) });
+  }
+  // Canonical codes from the lengths.
+  const order = [...len.keys()].sort((a, b) => len[a] - len[b] || a - b);
+  const codes = [], lookup = new Map();
+  let code = 0, prev = len[order[0]];
+  for (const s of order) {
+    code <<= len[s] - prev;
+    prev = len[s];
+    codes[s] = [code, len[s]];
+    lookup.set(`${len[s]}:${code}`, s);
+    code++;
+  }
+  textCode = { codes, lookup };
+  return textCode;
+}
+// Escaped code points: 2 bits for the size, then 8, 12, 16 or 21 bits.
+const ESC_SIZES = [8, 12, 16, 21];
+
+function writeText(w, text, maxLength) {
+  const { codes } = getTextCode();
+  // A lone surrogate isn't a character: send U+FFFD (as UTF-8 would).
+  const cps = [...text].map((c) => c.codePointAt(0)).map((cp) => (cp >= 0xd800 && cp <= 0xdfff ? 0xfffd : cp));
+  w.write(cps.length, bitsFor(maxLength));
+  for (const cp of cps) {
+    const s = symbolOf(cp);
+    w.write(...codes[s]);
+    if (s === ESC) {
+      const size = ESC_SIZES.findIndex((b) => cp < 2 ** b);
+      w.write(size, 2);
+      w.write(cp, ESC_SIZES[size]);
+    }
+  }
+}
+
+function readText(r, maxLength) {
+  const { lookup } = getTextCode();
+  const count = r.read(bitsFor(maxLength));
+  let out = '';
+  for (let i = 0; i < count; i++) {
+    let code = 0, s;
+    for (let n = 1; s === undefined; n++) {
+      if (n > 24) throw codeError('damaged');
+      code = code * 2 + r.read(1);
+      s = lookup.get(`${n}:${code}`);
+    }
+    if (s === ESC) {
+      const cp = r.read(ESC_SIZES[r.read(2)]);
+      if (cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) throw codeError('damaged');
+      out += String.fromCodePoint(cp);
+    } else out += s === 95 ? '\n' : String.fromCharCode(s + 32);
+  }
+  return out;
+}
+
+class BitWriter {
+  bytes = [];
+  n = 0;
+  write(value, bits) {
+    for (let i = bits - 1; i >= 0; i--) {
+      if (this.n % 8 === 0) this.bytes.push(0);
+      if (Math.floor(value / 2 ** i) % 2) this.bytes[this.bytes.length - 1] |= 0x80 >> (this.n % 8);
+      this.n++;
+    }
+  }
+}
+
+class BitReader {
+  constructor(bytes) { this.bytes = bytes; this.n = 0; }
+  read(bits) {
+    let v = 0;
+    for (let i = 0; i < bits; i++) {
+      const byte = this.bytes[this.n >> 3];
+      if (byte === undefined) throw codeError('damaged');
+      v = v * 2 + ((byte >> (7 - (this.n & 7))) & 1);
+      this.n++;
+    }
+    return v;
+  }
+}
+
+// Layout: base (5 bits) · which fields follow, as a mask (0, 7-bit count, one
+// bit per field) or a list (1, 7-bit count, 7-bit indices), whichever is
+// shorter · their values in FIELDS order · the texts.
+function packOn(design, defaults, baseIndex) {
+  const base = getBases()[baseIndex];
+  const note = cleanNote(design?.note);
+  const present = [];
+  FIELDS.forEach((f, i) => {
+    const [sec, key] = f[1].split('.');
+    if (f[0] === 't') { if (note[key]) present.push([i, f, note[key]]); return; }
+    const n = packValue(f, design?.[sec]?.[key]);
+    if (n === null || n === packValue(f, base[sec]?.[key] ?? defaults?.[sec]?.[key])) return;
+    present.push([i, f, n]);
+  });
+  const w = new BitWriter();
+  w.write(baseIndex, BASE_BITS);
+  const span = present.length ? present[present.length - 1][0] + 1 : 0;
+  if (span <= present.length * INDEX_BITS) {
+    w.write(0, 1);
+    w.write(span, INDEX_BITS);
+    const on = new Set(present.map((p) => p[0]));
+    for (let i = 0; i < span; i++) w.write(+on.has(i), 1);
+  } else {
+    w.write(1, 1);
+    w.write(present.length, INDEX_BITS);
+    for (const [i] of present) w.write(i, INDEX_BITS);
+  }
+  for (const [, f, n] of present) if (f[0] !== 't') w.write(n, valueBits(f));
+  for (const [, f, text] of present) if (f[0] === 't') writeText(w, text, f[2]);
+  return new Uint8Array(w.bytes);
+}
+
+/** The design packed on whichever base gives the shortest result. */
+function packDesign(design, defaults) {
+  let best = null;
+  for (let b = 0; b < getBases().length; b++) {
+    const bytes = packOn(design, defaults, b);
+    if (!best || bytes.length < best.length) best = bytes;
+  }
+  return best;
+}
+
+function unpackDesign(bytes) {
+  const r = new BitReader(bytes);
+  const baseIndex = r.read(BASE_BITS);
+  // Base codes themselves are built on base 0 (and bases don't exist yet while they load).
+  if (baseIndex && (!bases || baseIndex >= bases.length)) throw codeError('damaged');
+  const out = baseIndex ? structuredClone(bases[baseIndex]) : {};
+  const present = [];
+  if (r.read(1) === 0) {
+    const span = r.read(INDEX_BITS);
+    if (span > FIELDS.length) throw codeError('damaged');
+    for (let i = 0; i < span; i++) if (r.read(1)) present.push(FIELDS[i]);
+  } else {
+    const count = r.read(INDEX_BITS);
+    for (let k = 0; k < count; k++) {
+      const f = FIELDS[r.read(INDEX_BITS)];
+      if (!f) throw codeError('damaged');
+      present.push(f);
+    }
+    present.sort((a, b) => FIELDS.indexOf(a) - FIELDS.indexOf(b));
+  }
+  const put = (f, v) => { const [sec, key] = f[1].split('.'); (out[sec] ??= {})[key] = v; };
+  for (const f of present) if (f[0] !== 't') put(f, unpackValue(f, r.read(valueBits(f))));
+  for (const f of present) if (f[0] === 't') put(f, readText(r, f[2]));
+  return out;
+}
 
 const ERRORS = {
   empty: 'This link has no flower in it.',
@@ -77,33 +384,9 @@ function codeError(kind) {
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-function round(v) {
-  if (typeof v === 'number') return Number.isFinite(v) ? Math.round(v * 1e4) / 1e4 : v;
-  if (Array.isArray(v)) return v.map(round);
-  if (isPlainObject(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, round(x)]));
-  return v;
-}
-
 /** The design as a short code for a link: its differences from `defaults`. */
 export async function encodeDesign(design, defaults = {}) {
-  const diff = {};
-  for (const [section, values] of Object.entries(design || {})) {
-    if (!isPlainObject(values)) continue;
-    const base = isPlainObject(defaults?.[section]) ? defaults[section] : {};
-    const src = section === 'note' ? cleanNote(values) : values;
-    for (const [key, val] of Object.entries(src)) {
-      const v = round(val);
-      if (v === undefined || JSON.stringify(v) === JSON.stringify(round(base[key]))) continue;
-      (diff[section] ??= {})[key] = v;
-    }
-  }
-  const bytes = new TextEncoder().encode(JSON.stringify(diff));
-  let code;
-  try {
-    code = 'z' + toB64(await deflate(bytes));
-  } catch {
-    code = 'j' + toB64(bytes);   // no deflate-raw in this browser
-  }
+  const code = 'b' + toB64(packDesign(design, defaults));
   if (code.length > MAX_CODE_LENGTH) throw new Error('This design is too large to fit in a link.');
   return code;
 }
@@ -122,15 +405,22 @@ export async function decodeDesign(code) {
   let bytes;
   try { bytes = fromB64(code.slice(1)); } catch { throw codeError('damaged'); }
   if (code[0] === 'j' && bytes.length > MAX_JSON_BYTES) throw codeError('large');
-  const raw = code[0] === 'z' ? await inflate(bytes, MAX_JSON_BYTES) : bytes;
-  let data;
-  try {
-    data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
-  } catch {
-    throw codeError('damaged');
+  const kind = code[0];
+  const raw = kind === 'z' ? await inflate(bytes, MAX_JSON_BYTES) : bytes;
+  let out;
+  if (kind === 'b') {
+    getBases();
+    out = unpackDesign(raw);
+  } else {
+    let data;
+    try {
+      data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
+    } catch {
+      throw codeError('damaged');
+    }
+    if (!isPlainObject(data)) throw codeError('damaged');
+    out = plainData(data, 0);
   }
-  if (!isPlainObject(data)) throw codeError('damaged');
-  const out = plainData(data, 0);
   if ('note' in out) {
     if (isPlainObject(out.note)) out.note = cleanNote(out.note);
     else delete out.note;
@@ -149,11 +439,6 @@ function plainData(v, depth) {
   if (depth >= MAX_DEPTH) return out;
   for (const [k, x] of Object.entries(v)) if (!UNSAFE_KEYS.has(k)) out[k] = plainData(x, depth + 1);
   return out;
-}
-
-async function deflate(bytes) {
-  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
 // Inflates with a size cap, so a tiny code can't expand into megabytes.
@@ -199,15 +484,19 @@ const LINK_KEYS = { gift: 'g', design: 'd' };
 // Resolved from this module, so links point at the flowers page wherever the
 // site is hosted, whichever page builds them.
 const PAGE = new URL('../../flowers.html', import.meta.url);
+// Gifts go through f/, a short address that forwards to the flowers page.
+const SHORT_PAGE = new URL('../../f/', import.meta.url);
 
 /**
- * What a location hash asks for: '#g=CODE' opens a gift, '#d=CODE' the editor
+ * What a location hash asks for: '#CODE' or '#g=CODE' opens a gift, '#d=CODE' the editor
  * with a design. A key with an empty value still counts (the app then reports a
  * broken link); anything else gives { kind: null, code: null }.
  */
 export function parseHash(hash) {
   const body = String(hash ?? '').replace(/^#/, '');
   if (!body) return { kind: null, code: null };
+  // Gift links are just the code: '#CODE'.
+  if (!body.includes('=') && CODE_RE.test(body)) return { kind: 'gift', code: body };
   const params = new URLSearchParams(body);
   for (const [kind, key] of Object.entries(LINK_KEYS)) {
     if (params.has(key)) return { kind, code: (params.get(key) || '').replace(/\s+/g, '') };
@@ -215,10 +504,11 @@ export function parseHash(hash) {
   return { kind: null, code: null };
 }
 
-/** The absolute link to flowers.html for a code; the design rides in the hash only. */
+/** The absolute link for a code (gifts use the short f/ address); the design rides in the hash only. */
 export function buildLink(code, kind = 'gift') {
   if (!(kind in LINK_KEYS)) throw new Error(`Unknown link kind: ${kind}`);
   if (typeof code !== 'string' || !CODE_RE.test(code)) throw new Error('Not a design code.');
+  if (kind === 'gift') return `${SHORT_PAGE.origin}${SHORT_PAGE.pathname}#${code}`;
   return `${PAGE.origin}${PAGE.pathname}#${LINK_KEYS[kind]}=${code}`;
 }
 
